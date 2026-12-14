@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-14
+
+### Added
+
+- **Default locale follows the request locale**: middleware messages resolve the
+  locale for each request from `ctx.locale`, then `ctx.req.locale`, then
+  `ctx.request.locale` (for example `ctx.locale` set by the plugins i18n
+  middleware). When the request carries a locale it wins, and a value that is
+  not zh-CN / en-US falls back to `en-US`. When the request has no locale, the
+  package locale is used (`setMiddlewaresLocale`, otherwise the system language
+  from `LANGUAGE`, `LC_ALL`, and `LANG`), with `en-US` as the last fallback.
+  Each request is resolved on its own and does not change the global locale.
+
+### Changed
+
+- **Completed zh-CN / en-US messages**: body-parser 413 / 400,
+  reject-brotli-request 415, the default timeout and rate-limit messages,
+  error-handler logs and fix suggestions, and the performance report page that
+  previously had hardcoded Chinese now have zh-CN / en-US text, and the two
+  locale files match.
+- **console replaced with logger**: runtime logs in security-headers,
+  performance-analyzer, and compression now go through `@dreamer/logger`
+  (`ctx.logger`, or the logger in the context container, otherwise the default
+  logger) instead of calling `console` directly. Added the internal
+  `locale-logger` module.
+- **CI tests run in Chinese**: `LANGUAGE`, `LC_ALL`, and `LANG` are set to
+  `zh_CN.UTF-8`.
+
 ## [1.1.1] - 2026-11-23
 
 ### Added

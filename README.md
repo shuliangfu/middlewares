@@ -200,13 +200,10 @@ app.use(responseCache({ ttl: 60, shouldCache: (ctx) => ctx.method === "GET" }));
 
 ## 📝 Changelog
 
-- **v1.1.0** (2026-07-23): Added Node.js 22+ compatibility. Upgraded all
-  `@dreamer/*` dependencies to Node-compatible versions. Added `test:node` script,
-  `test-node.mjs` runner, `tsconfig.json`, 9-job CI (3 Deno + 3 Bun + 3 Node).
-  [Full changelog](./docs/en-US/CHANGELOG.md)
-- **v1.0.4** (2026-02-25): Removed i18n exports (`detectLocale`,
-  `setMiddlewaresLocale`, `Locale`) from main entry; i18n still used internally.
-  [Full changelog](./docs/en-US/CHANGELOG.md)
+- **v1.1.2** (2026-12-14): Default locale now follows the request locale
+  (`ctx.locale`, `ctx.req.locale`, `ctx.request.locale`). Completed zh-CN /
+  en-US messages. Runtime `console` calls now use the logger. CI tests run in
+  Chinese. [Full changelog](./docs/en-US/CHANGELOG.md)
 
 ---
 

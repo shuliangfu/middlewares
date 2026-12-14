@@ -1,6 +1,6 @@
 {
   "name": "@dreamer/middlewares",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "HTTP middlewares for Deno/Bun/Node.js, compatible with @dreamer/server.",
   "type": "module",
   "license": "Apache-2.0",

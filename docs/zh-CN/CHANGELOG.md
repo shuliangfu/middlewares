@@ -9,6 +9,30 @@
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-14
+
+### 新增
+
+- **默认语言支持请求 locale**：中间件文案按单个请求解析语言，依次读取
+  `ctx.locale`、`ctx.req.locale`、`ctx.request.locale`（例如 plugins 的 i18n
+  中间件写入的 `ctx.locale`）。请求带有 locale 时优先使用，该值不是 zh-CN /
+  en-US 时回退 `en-US`；请求没有 locale
+  时使用包当前语言（`setMiddlewaresLocale`，否则按系统语言
+  `LANGUAGE`、`LC_ALL`、`LANG` 判断），最后回退 `en-US`。每个请求单独计算，
+  不改全局语言。
+
+### 变更
+
+- **补全中英文案**：body-parser 的 413 / 400、reject-brotli-request 的
+  415、timeout 和 rate-limit 的默认提示、error-handler 的日志与修复建议，以及
+  性能分析报告页原来写死的中文，均补齐 zh-CN / en-US 文案，中英语言包对齐。
+- **console 改为 logger**：security-headers、performance-analyzer 和 compression
+  的运行时日志改为通过 `@dreamer/logger` 输出（优先 `ctx.logger`
+  或上下文容器中的 logger，否则使用默认 logger），不再直接调用
+  `console`。新增内部 `locale-logger` 模块。
+- **CI 测试环境设为中文**：`LANGUAGE`、`LC_ALL`、`LANG` 设为
+  `zh_CN.UTF-8`，测试按中文运行。
+
 ## [1.1.1] - 2026-11-23
 
 ### 新增

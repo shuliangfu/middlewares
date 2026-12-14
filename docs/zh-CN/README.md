@@ -193,13 +193,9 @@ app.use(responseCache({ ttl: 60, shouldCache: (ctx) => ctx.method === "GET" }));
 
 ## 📝 变更日志
 
-- **v1.1.0**（2026-07-23）：新增 Node.js 22+ 兼容性。升级全部 `@dreamer/*`
-  依赖至 Node 兼容版本。新增 `test:node` 脚本、`test-node.mjs` 测试运行器、
-  `tsconfig.json`，CI 升级为 9-job（3 Deno + 3 Bun + 3 Node）。
-  [完整变更](./CHANGELOG.md)
-- **v1.0.4**（2026-02-25）：主入口不再导出 i18n（`detectLocale`、
-  `setMiddlewaresLocale`、`Locale`），包内仍使用 i18n
-  文案。[完整变更](./CHANGELOG.md)
+- **v1.1.2**（2026-12-14）：默认语言支持请求 locale（`ctx.locale`、
+  `ctx.req.locale`、`ctx.request.locale`）。补全中英文案。运行时 `console`
+  改为 logger。CI 测试环境设为中文。[完整变更](./CHANGELOG.md)
 
 ---
 
