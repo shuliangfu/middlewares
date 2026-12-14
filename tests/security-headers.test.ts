@@ -18,8 +18,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Frame-Options")).toBe("DENY");
@@ -43,8 +45,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cross-Origin-Embedder-Policy"))
@@ -60,8 +64,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cross-Origin-Opener-Policy")).toBe(
@@ -76,8 +82,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cross-Origin-Resource-Policy"))
@@ -91,8 +99,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-DNS-Prefetch-Control")).toBe(
@@ -107,8 +117,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Download-Options")).toBe(
@@ -123,8 +135,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Permitted-Cross-Domain-Policies"))
@@ -147,8 +161,10 @@ describe("Security Headers 中间件", () => {
       // API 路径应该禁用 CSP
       const apiRequest = new Request("http://localhost:8000/api/users");
       const apiContext = createTestContext(apiRequest);
-      await middleware(apiContext, async () => {
+      await middleware(apiContext, () => {
         apiContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
       expect(apiContext.response?.headers.get("Content-Security-Policy"))
         .toBeNull();
@@ -156,8 +172,10 @@ describe("Security Headers 中间件", () => {
       // 其他路径应该启用 CSP
       const pageRequest = new Request("http://localhost:8000/page");
       const pageContext = createTestContext(pageRequest);
-      await middleware(pageContext, async () => {
+      await middleware(pageContext, () => {
         pageContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
       expect(pageContext.response?.headers.get("Content-Security-Policy")).toBe(
         "default-src 'self'",
@@ -180,8 +198,10 @@ describe("Security Headers 中间件", () => {
         method: "POST",
       });
       const postContext = createTestContext(postRequest);
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.headers.get("Cross-Origin-Embedder-Policy"))
@@ -201,8 +221,10 @@ describe("Security Headers 中间件", () => {
       const context = createTestContext(request);
 
       // 应该不抛出错误，只输出警告
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -218,8 +240,10 @@ describe("Security Headers 中间件", () => {
       const context = createTestContext(request);
 
       // 应该不抛出错误，只输出警告
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -237,8 +261,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Frame-Options")).toBeNull();
@@ -258,8 +284,10 @@ describe("Security Headers 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Frame-Options")).toBe(

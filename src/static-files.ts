@@ -18,7 +18,7 @@ import {
 } from "@dreamer/runtime-adapter";
 import type { HttpContext } from "@dreamer/server";
 import { FileCache } from "./file-cache.ts";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * 静态文件中间件的配置选项。
@@ -178,18 +178,24 @@ export function staticFiles(
     }
 
     if (isUnsafeStaticRemainder(filePath)) {
-      ctx.response = new Response($tr("middlewares.staticFiles.forbidden"), {
-        status: 403,
-      });
+      ctx.response = new Response(
+        $trCtx(ctx, "middlewares.staticFiles.forbidden"),
+        {
+          status: 403,
+        },
+      );
       return;
     }
 
     // 检查点文件
     if (basename(filePath).startsWith(".")) {
       if (dotfiles === "deny") {
-        ctx.response = new Response($tr("middlewares.staticFiles.forbidden"), {
-          status: 403,
-        });
+        ctx.response = new Response(
+          $trCtx(ctx, "middlewares.staticFiles.forbidden"),
+          {
+            status: 403,
+          },
+        );
         return;
       }
       if (dotfiles === "ignore") {
@@ -204,9 +210,12 @@ export function staticFiles(
       let fullPath = join(rootReal, filePath);
       const fullReal = realPathWithMissingSegments(fullPath);
       if (!isCanonicalWithinRoot(fullReal, rootReal)) {
-        ctx.response = new Response($tr("middlewares.staticFiles.forbidden"), {
-          status: 403,
-        });
+        ctx.response = new Response(
+          $trCtx(ctx, "middlewares.staticFiles.forbidden"),
+          {
+            status: 403,
+          },
+        );
         return;
       }
       fullPath = fullReal;
@@ -227,7 +236,7 @@ export function staticFiles(
               const indexReal = realPathWithMissingSegments(indexPath);
               if (!isCanonicalWithinRoot(indexReal, rootReal)) {
                 ctx.response = new Response(
-                  $tr("middlewares.staticFiles.forbidden"),
+                  $trCtx(ctx, "middlewares.staticFiles.forbidden"),
                   { status: 403 },
                 );
                 return;

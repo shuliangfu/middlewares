@@ -7,6 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * Options for the rate limit middleware (window, max requests, key generator, etc.).
@@ -125,7 +126,7 @@ export function rateLimit(
     trustProxy = false,
     keyGenerator = (ctx) => defaultRateLimitKey(ctx, trustProxy),
     skip = () => false,
-    message = "Too Many Requests",
+    message,
     statusCode = 429,
   } = options;
 
@@ -184,7 +185,8 @@ export function rateLimit(
       // 设置响应头
       ctx.response = new Response(
         JSON.stringify({
-          error: message,
+          error: message ??
+            $trCtx(ctx, "middlewares.rateLimit.tooManyRequests"),
           retryAfter: remaining,
         }),
         {

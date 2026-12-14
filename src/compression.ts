@@ -11,7 +11,8 @@
 import { gzip } from "pako";
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
+import { resolveMiddlewaresLogger } from "./locale-logger.ts";
 
 /**
  * 响应压缩中间件的配置选项。
@@ -76,7 +77,10 @@ function compressGzip(data: Uint8Array, level: number = 6): Uint8Array {
  * @param data 要压缩的数据
  * @returns 压缩后的数据
  */
-async function compressBrotli(data: Uint8Array): Promise<Uint8Array> {
+async function compressBrotli(
+  data: Uint8Array,
+  ctx: HttpContext,
+): Promise<Uint8Array> {
   // 尝试使用运行时的 brotli 支持
   // Deno 和 Bun 都支持 CompressionStream API，但可能不支持 "br"
   // 如果 CompressionStream 不支持 "br"，使用 npm 包
@@ -126,7 +130,7 @@ async function compressBrotli(data: Uint8Array): Promise<Uint8Array> {
     // 如果 brotli 包不可用，抛出错误
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(
-      $tr("middlewares.compression.brotliNotSupported", { detail }),
+      $trCtx(ctx, "middlewares.compression.brotliNotSupported", { detail }),
     );
   }
 }
@@ -214,7 +218,7 @@ export function compression(
       // 优先使用 brotli（如果支持且启用）
       if (supportsBrotli && enableBrotli) {
         try {
-          compressed = await compressBrotli(data);
+          compressed = await compressBrotli(data, ctx);
           encoding = "br";
         } catch {
           // Brotli 压缩失败，回退到 gzip
@@ -256,8 +260,10 @@ export function compression(
     } catch (error) {
       // 压缩失败，使用原始响应
       const errMsg = error instanceof Error ? error.message : String(error);
-      console.error(
-        $tr("middlewares.compression.compressFailed", { error: errMsg }),
+      resolveMiddlewaresLogger(ctx).error(
+        $trCtx(ctx, "middlewares.compression.compressFailed", {
+          error: errMsg,
+        }),
       );
     }
   };

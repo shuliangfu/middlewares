@@ -8,7 +8,8 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $tr, $trCtx, type Locale, resolveMiddlewaresLocale } from "./i18n.ts";
+import { resolveMiddlewaresLogger } from "./locale-logger.ts";
 
 /**
  * 中间件执行记录
@@ -151,16 +152,18 @@ function addRequestRecord(record: RequestRecord, maxRecords: number): void {
  *
  * @returns HTML 字符串
  */
-function generatePerformanceReport(): string {
+function generatePerformanceReport(locale: Locale): string {
+  const t = (key: string, params?: Record<string, string>) =>
+    $tr("middlewares.performanceAnalyzer." + key, params, locale);
   const slowRequests = performanceData.slowRequests.slice(-20).reverse();
   const middlewareStats = Array.from(performanceData.middlewareStats.entries())
     .sort((a, b) => b[1].avgTime - a[1].avgTime)
     .slice(0, 20);
 
   return `<!DOCTYPE html>
-<html>
+<html lang="${locale}">
 <head>
-  <title>性能分析报告</title>
+  <title>${t("reportTitle")}</title>
   <style>
     body { font-family: monospace; margin: 20px; background: #1e1e1e; color: #d4d4d4; }
     h1, h2 { color: #4ec9b0; }
@@ -177,33 +180,33 @@ function generatePerformanceReport(): string {
   </style>
 </head>
 <body>
-  <h1>🚀 性能分析报告</h1>
+  <h1>🚀 ${t("reportTitle")}</h1>
 
   <div class="stats">
     <div class="stat-card">
       <div class="stat-value">${performanceData.requests.length}</div>
-      <div class="stat-label">总请求数</div>
+      <div class="stat-label">${t("totalRequests")}</div>
     </div>
     <div class="stat-card">
       <div class="stat-value">${performanceData.slowRequests.length}</div>
-      <div class="stat-label">慢请求数</div>
+      <div class="stat-label">${t("slowRequests")}</div>
     </div>
     <div class="stat-card">
       <div class="stat-value">${performanceData.middlewareStats.size}</div>
-      <div class="stat-label">中间件数</div>
+      <div class="stat-label">${t("middlewareCount")}</div>
     </div>
   </div>
 
-  <h2>🐌 慢请求（最近 20 条）</h2>
+  <h2>🐌 ${t("slowRequestsTitle")}</h2>
   <table>
     <thead>
       <tr>
-        <th>方法</th>
-        <th>路径</th>
-        <th>状态码</th>
-        <th>耗时 (ms)</th>
-        <th>中间件数</th>
-        <th>时间</th>
+        <th>${t("method")}</th>
+        <th>${t("path")}</th>
+        <th>${t("status")}</th>
+        <th>${t("durationMs")}</th>
+        <th>${t("middlewareCountColumn")}</th>
+        <th>${t("time")}</th>
       </tr>
     </thead>
     <tbody>
@@ -222,23 +225,23 @@ function generatePerformanceReport(): string {
     </tbody>
   </table>
 
-  <h2>⚡ 中间件性能统计（按平均耗时排序）</h2>
+  <h2>⚡ ${t("middlewareStatsTitle")}</h2>
   <table>
     <thead>
       <tr>
-        <th>中间件名称</th>
-        <th>调用次数</th>
-        <th>总耗时 (ms)</th>
-        <th>最小耗时 (ms)</th>
-        <th>最大耗时 (ms)</th>
-        <th>平均耗时 (ms)</th>
+        <th>${t("middlewareName")}</th>
+        <th>${t("callCount")}</th>
+        <th>${t("totalTimeMs")}</th>
+        <th>${t("minTimeMs")}</th>
+        <th>${t("maxTimeMs")}</th>
+        <th>${t("avgTimeMs")}</th>
       </tr>
     </thead>
     <tbody>
       ${
     middlewareStats.map(([name, stats]) => `
         <tr>
-          <td>${name || "(未命名)"}</td>
+          <td>${name || t("unnamed")}</td>
           <td>${stats.count}</td>
           <td>${stats.totalTime.toFixed(2)}</td>
           <td>${
@@ -298,10 +301,13 @@ export function performanceAnalyzer(
   return async (ctx: HttpContext, next: () => Promise<void>): Promise<void> => {
     // 处理性能报告端点
     if (ctx.path === endpoint && ctx.method === "GET") {
-      ctx.response = new Response(generatePerformanceReport(), {
-        status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      });
+      ctx.response = new Response(
+        generatePerformanceReport(resolveMiddlewaresLocale(ctx)),
+        {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        },
+      );
       return;
     }
 
@@ -341,8 +347,8 @@ export function performanceAnalyzer(
 
         // 如果中间件执行慢，记录警告
         if (duration > slowMiddlewareThreshold && logSlowRequests) {
-          console.warn(
-            $tr("middlewares.performanceAnalyzer.slowMiddleware", {
+          resolveMiddlewaresLogger(ctx).warn(
+            $trCtx(ctx, "middlewares.performanceAnalyzer.slowMiddleware", {
               name: middlewareName,
               duration: duration.toFixed(2),
               path: ctx.path,
@@ -371,8 +377,8 @@ export function performanceAnalyzer(
         record.isSlow = true;
 
         if (logSlowRequests) {
-          console.warn(
-            $tr("middlewares.performanceAnalyzer.slowRequest", {
+          resolveMiddlewaresLogger(ctx).warn(
+            $trCtx(ctx, "middlewares.performanceAnalyzer.slowRequest", {
               method: ctx.method,
               path: ctx.path,
               duration: duration.toFixed(2),

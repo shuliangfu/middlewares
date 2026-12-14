@@ -193,8 +193,10 @@ describe("Metrics 中间件", () => {
       const context = createTestContext(request);
 
       let nextCalled = false;
-      await middleware(context, async () => {
+      await middleware(context, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
 
       // POST 请求应该继续到下一个中间件

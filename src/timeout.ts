@@ -7,6 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * 请求超时中间件的配置选项。
@@ -43,7 +44,7 @@ export function timeout(
 ): Middleware<HttpContext> {
   const {
     timeout: timeoutMs = 30000, // 30 秒
-    message = "Request Timeout",
+    message,
     statusCode = 408,
     skip = () => false,
   } = options;
@@ -92,7 +93,7 @@ export function timeout(
       // 如果超时，设置超时响应
       ctx.response = new Response(
         JSON.stringify({
-          error: message,
+          error: message ?? $trCtx(ctx, "middlewares.timeout.requestTimeout"),
           timeout: timeoutMs,
         }),
         {

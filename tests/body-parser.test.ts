@@ -94,7 +94,7 @@ describe("Body Parser 中间件", () => {
   });
 
   describe("配置选项", () => {
-    it("应该支持自定义 JSON 限制", async () => {
+    it("应该支持自定义 JSON 限制", () => {
       const middleware = bodyParser({
         json: { limit: 1024 },
       });
@@ -102,7 +102,7 @@ describe("Body Parser 中间件", () => {
       expect(typeof middleware).toBe("function");
     });
 
-    it("应该支持自定义表单限制", async () => {
+    it("应该支持自定义表单限制", () => {
       const middleware = bodyParser({
         urlencoded: { limit: 1024 },
       });
@@ -110,7 +110,7 @@ describe("Body Parser 中间件", () => {
       expect(typeof middleware).toBe("function");
     });
 
-    it("应该支持自定义文本限制", async () => {
+    it("应该支持自定义文本限制", () => {
       const middleware = bodyParser({
         text: { limit: 1024 },
       });

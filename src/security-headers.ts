@@ -8,6 +8,7 @@
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
 import { $tr } from "./i18n.ts";
+import { resolveMiddlewaresLogger } from "./locale-logger.ts";
 
 /**
  * Function that returns security header config per request (e.g. CSP) from HttpContext.
@@ -82,7 +83,9 @@ function validateSecurityHeadersConfig(
     // 基本验证：检查是否包含必要的指令
     const csp = options.contentSecurityPolicy.toLowerCase();
     if (!csp.includes("default-src") && !csp.includes("script-src")) {
-      console.warn($tr("middlewares.securityHeaders.cspRecommendation"));
+      resolveMiddlewaresLogger().warn(
+        $tr("middlewares.securityHeaders.cspRecommendation"),
+      );
     }
   }
 
@@ -91,7 +94,9 @@ function validateSecurityHeadersConfig(
     options.crossOriginEmbedderPolicy &&
     options.crossOriginOpenerPolicy !== "same-origin"
   ) {
-    console.warn($tr("middlewares.securityHeaders.coepCoopRecommendation"));
+    resolveMiddlewaresLogger().warn(
+      $tr("middlewares.securityHeaders.coepCoopRecommendation"),
+    );
   }
 }
 

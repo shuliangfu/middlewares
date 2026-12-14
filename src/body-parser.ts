@@ -7,6 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * Body Parser 中间件的配置选项。
@@ -84,9 +85,12 @@ export function bodyParser(
       const size = parseInt(contentLength, 10);
       const limit = getLimit(contentType, { json, urlencoded, text, raw });
       if (limit && size > limit) {
-        ctx.response = new Response("Request Entity Too Large", {
-          status: 413,
-        });
+        ctx.response = new Response(
+          $trCtx(ctx, "middlewares.bodyParser.requestEntityTooLarge"),
+          {
+            status: 413,
+          },
+        );
         return;
       }
     }
@@ -128,7 +132,12 @@ export function bodyParser(
         }
       }
     } catch {
-      ctx.response = new Response("Bad Request", { status: 400 });
+      ctx.response = new Response(
+        $trCtx(ctx, "middlewares.bodyParser.badRequest"),
+        {
+          status: 400,
+        },
+      );
       return;
     }
 

@@ -3,7 +3,13 @@
  *
  * Middlewares package i18n: error messages and log messages for request-signature,
  * compression, security-headers, request-validator, csrf, error-handler,
- * performance-analyzer, static-files. Locale is detected from LANGUAGE/LC_ALL/LANG.
+ * performance-analyzer, static-files.
+ *
+ * Locale priority: request locale (ctx.locale, then ctx.req.locale /
+ * ctx.request.locale, set e.g. by the plugins i18n middleware) when present,
+ * then the package locale (setMiddlewaresLocale, otherwise detected from
+ * LANGUAGE/LC_ALL/LANG), then en-US. A request locale that is present but not
+ * zh-CN / en-US falls back to en-US. Only zh-CN and en-US are shipped.
  */
 
 import {
@@ -90,4 +96,74 @@ export function $tr(
     }
   }
   return middlewaresI18n.t(key, params);
+}
+
+/**
+ * Normalize a locale-like string to zh-CN / en-US.
+ * Returns undefined when the value is not a string or not supported.
+ */
+export function normalizeLocale(value: unknown): Locale | undefined {
+  if (typeof value !== "string") return undefined;
+  const first = value.trim();
+  if (!first) return undefined;
+  const match = first.match(/^([a-z]{2})[-_]([A-Z]{2})/i);
+  if (match) {
+    const normalized = `${match[1].toLowerCase()}-${
+      match[2].toUpperCase()
+    }` as Locale;
+    if (MIDDLEWARES_LOCALES.includes(normalized)) return normalized;
+  }
+  if (!/^[a-z]{2}([-_].*)?$/i.test(first)) return undefined;
+  const primary = first.substring(0, 2).toLowerCase();
+  if (primary === "zh") return "zh-CN";
+  if (primary === "en") return "en-US";
+  return undefined;
+}
+
+function localeOf(value: unknown): unknown {
+  if (!value || typeof value !== "object") return undefined;
+  return (value as Record<string, unknown>).locale;
+}
+
+/**
+ * Read the raw locale attached to a request context.
+ * Order: ctx.locale, ctx.req.locale, ctx.request.locale.
+ * Returns undefined when none is a non-empty string.
+ */
+export function getRequestLocale(ctx: unknown): string | undefined {
+  if (!ctx || typeof ctx !== "object") return undefined;
+  const c = ctx as Record<string, unknown>;
+  for (const v of [c.locale, localeOf(c.req), localeOf(c.request)]) {
+    if (typeof v === "string" && v.trim()) return v;
+  }
+  return undefined;
+}
+
+/** Current package locale (after init / setMiddlewaresLocale). */
+export function getMiddlewaresLocale(): Locale {
+  initMiddlewaresI18n();
+  const cur = middlewaresI18n?.getLocale();
+  return cur === "zh-CN" || cur === "en-US" ? cur : DEFAULT_LOCALE;
+}
+
+/**
+ * Resolve locale for one request.
+ * Request locale wins when present (unsupported -> en-US); otherwise the
+ * package locale (setMiddlewaresLocale or LANGUAGE/LC_ALL/LANG, then en-US).
+ */
+export function resolveMiddlewaresLocale(ctx?: unknown): Locale {
+  const raw = getRequestLocale(ctx);
+  if (raw !== undefined) return normalizeLocale(raw) ?? DEFAULT_LOCALE;
+  return getMiddlewaresLocale();
+}
+
+/**
+ * Translate a key using the locale resolved for the given request context.
+ */
+export function $trCtx(
+  ctx: unknown,
+  key: string,
+  params?: TranslationParams,
+): string {
+  return $tr(key, params, resolveMiddlewaresLocale(ctx));
 }

@@ -2,14 +2,26 @@
  * 请求验证中间件测试
  */
 
-import { beforeEach, describe, expect, it } from "@dreamer/test";
-import { setMiddlewaresLocale } from "../src/i18n.ts";
+import { afterEach, beforeEach, describe, expect, it } from "@dreamer/test";
+import {
+  getMiddlewaresLocale,
+  type Locale,
+  setMiddlewaresLocale,
+} from "../src/i18n.ts";
 import { requestValidator } from "../src/request-validator.ts";
 import { createTestContext } from "./helpers.ts";
 
 describe("Request Validator 中间件", () => {
+  let previousLocale: Locale;
+
   beforeEach(() => {
+    previousLocale = getMiddlewaresLocale();
     setMiddlewaresLocale("en-US");
+  });
+
+  afterEach(() => {
+    // Restore the locale so later test files keep the environment language.
+    setMiddlewaresLocale(previousLocale);
   });
 
   describe("基础功能", () => {
@@ -23,8 +35,10 @@ describe("Request Validator 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -58,8 +72,10 @@ describe("Request Validator 中间件", () => {
       const context = createTestContext(request);
       context.body = smallBody;
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -164,8 +180,10 @@ describe("Request Validator 中间件", () => {
       const context = createTestContext(request);
       context.body = { email: "test@example.com" };
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -280,8 +298,10 @@ describe("Request Validator 中间件", () => {
       const context = createTestContext(request);
       context.body = largeBody;
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 应该跳过验证

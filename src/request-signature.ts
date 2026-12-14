@@ -7,7 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * Supported HMAC algorithm names for request signing (HS256, HS384, HS512).
@@ -237,7 +237,10 @@ export function requestSignature(
         JSON.stringify({
           error: {
             code: "MISSING_SIGNATURE",
-            message: $tr("middlewares.requestSignature.missingSignature"),
+            message: $trCtx(
+              ctx,
+              "middlewares.requestSignature.missingSignature",
+            ),
             status: 403,
           },
         }),
@@ -256,7 +259,10 @@ export function requestSignature(
         JSON.stringify({
           error: {
             code: "INVALID_TIMESTAMP",
-            message: $tr("middlewares.requestSignature.invalidTimestampFormat"),
+            message: $trCtx(
+              ctx,
+              "middlewares.requestSignature.invalidTimestampFormat",
+            ),
             status: 403,
           },
         }),
@@ -277,10 +283,14 @@ export function requestSignature(
         JSON.stringify({
           error: {
             code: "SIGNATURE_EXPIRED",
-            message: $tr("middlewares.requestSignature.signatureExpired", {
-              age: String(age),
-              max: String(expiresIn + timestampTolerance),
-            }),
+            message: $trCtx(
+              ctx,
+              "middlewares.requestSignature.signatureExpired",
+              {
+                age: String(age),
+                max: String(expiresIn + timestampTolerance),
+              },
+            ),
             status: 403,
           },
         }),
@@ -298,7 +308,10 @@ export function requestSignature(
         JSON.stringify({
           error: {
             code: "INVALID_TIMESTAMP",
-            message: $tr("middlewares.requestSignature.timestampInFuture"),
+            message: $trCtx(
+              ctx,
+              "middlewares.requestSignature.timestampInFuture",
+            ),
             status: 403,
           },
         }),
@@ -325,7 +338,7 @@ export function requestSignature(
           error: {
             code: "INVALID_SIGNATURE",
             message: errorMessage ??
-              $tr("middlewares.requestSignature.invalidSignature"),
+              $trCtx(ctx, "middlewares.requestSignature.invalidSignature"),
             status: 403,
           },
         }),

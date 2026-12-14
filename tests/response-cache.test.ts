@@ -29,8 +29,10 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 第一次请求，应该缓存
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Cached Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -39,8 +41,10 @@ describe("Response Cache 中间件", () => {
 
       // 第二次请求，应该从缓存获取
       const context2 = createTestContext(request);
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("New Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.status).toBe(200);
@@ -56,8 +60,10 @@ describe("Response Cache 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("POST Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -73,8 +79,10 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 404 响应不应该被缓存
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Not Found", { status: 404 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(404);
@@ -82,8 +90,10 @@ describe("Response Cache 中间件", () => {
 
       // 500 响应不应该被缓存
       const context2 = createTestContext(request);
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Server Error", { status: 500 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.status).toBe(500);
@@ -97,8 +107,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("ETag")).toBeDefined();
@@ -112,8 +124,10 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 第一次请求，获取 ETag
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       const etag = context.response?.headers.get("ETag");
@@ -125,8 +139,10 @@ describe("Response Cache 中间件", () => {
       });
       const context2 = createTestContext(request2);
 
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.status).toBe(304); // Not Modified
@@ -137,8 +153,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("ETag")).toBeNull();
@@ -151,8 +169,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Last-Modified")).toBeDefined();
@@ -168,8 +188,10 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 第一次请求，获取 Last-Modified
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       const lastModified = context.response?.headers.get("Last-Modified");
@@ -185,8 +207,10 @@ describe("Response Cache 中间件", () => {
       });
       const context2 = createTestContext(request2);
 
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.status).toBe(304); // Not Modified
@@ -197,8 +221,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Last-Modified")).toBeNull();
@@ -214,8 +240,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cache-Control")).toBe(
@@ -231,8 +259,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cache-Control")).toBe(
@@ -248,8 +278,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test Response", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("Cache-Control")).toBe(
@@ -264,15 +296,19 @@ describe("Response Cache 中间件", () => {
       const request1 = new Request("http://localhost:8000/api/users");
       const context1 = createTestContext(request1);
 
-      await middleware(context1, async () => {
+      await middleware(context1, () => {
         context1.response = new Response("Users", { status: 200 });
+
+        return Promise.resolve();
       });
 
       const request2 = new Request("http://localhost:8000/api/posts");
       const context2 = createTestContext(request2);
 
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Posts", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 不同的 URL 应该有不同的缓存
@@ -286,16 +322,20 @@ describe("Response Cache 中间件", () => {
       const context1 = createTestContext(request1);
       context1.query = { page: "1" };
 
-      await middleware(context1, async () => {
+      await middleware(context1, () => {
         context1.response = new Response("Page 1", { status: 200 });
+
+        return Promise.resolve();
       });
 
       const request2 = new Request("http://localhost:8000/api?page=2");
       const context2 = createTestContext(request2);
       context2.query = { page: "2" };
 
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Page 2", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 不同的查询参数应该有不同的缓存
@@ -314,8 +354,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Test", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 应该使用自定义键生成函数
@@ -326,7 +368,7 @@ describe("Response Cache 中间件", () => {
   describe("缓存配置", () => {
     it("应该支持自定义 shouldCache 函数", async () => {
       const middleware = responseCache({
-        shouldCache: (ctx, response) => {
+        shouldCache: (_ctx, response) => {
           // 只缓存 201 响应
           return response.status === 201;
         },
@@ -335,16 +377,20 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 200 响应不应该被缓存
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Created", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Cache")).toBe("SKIP");
 
       // 201 响应应该被缓存
       const context2 = createTestContext(request);
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("Created", { status: 201 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.headers.get("X-Cache")).toBe("MISS");
@@ -360,8 +406,10 @@ describe("Response Cache 中间件", () => {
       const request = new Request("http://localhost:8000/api/admin");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Admin", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.headers.get("X-Cache")).toBe("SKIP");
@@ -383,8 +431,10 @@ describe("Response Cache 中间件", () => {
       const context = createTestContext(request);
 
       // 缓存一个响应
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Cached", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 清空缓存
@@ -392,8 +442,10 @@ describe("Response Cache 中间件", () => {
 
       // 再次请求应该缓存未命中
       const context2 = createTestContext(request);
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         context2.response = new Response("New", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context2.response?.headers.get("X-Cache")).toBe("MISS");

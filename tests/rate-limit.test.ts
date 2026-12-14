@@ -39,8 +39,10 @@ describe("Rate Limit 中间件", () => {
       const context = createTestContext(request);
 
       let nextCalled = false;
-      await middleware(context, async () => {
+      await middleware(context, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
 
       expect(nextCalled).toBe(true);
@@ -60,8 +62,10 @@ describe("Rate Limit 中间件", () => {
         const context = createTestContext(request);
 
         let nextCalled = false;
-        await middleware(context, async () => {
+        await middleware(context, () => {
           nextCalled = true;
+
+          return Promise.resolve();
         });
 
         if (i < 2) {
@@ -124,8 +128,10 @@ describe("Rate Limit 中间件", () => {
 
       const context2 = createTestContext(request2);
       let nextCalled = false;
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
 
       // user2 的第一个请求应该通过
@@ -168,8 +174,10 @@ describe("Rate Limit 中间件", () => {
 
       const context2 = createTestContext(requestB);
       let nextCalled = false;
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
       expect(nextCalled).toBe(false);
       expect(context2.response?.status).toBe(429);
@@ -194,8 +202,10 @@ describe("Rate Limit 中间件", () => {
 
       const context2 = createTestContext(requestB);
       let nextCalled = false;
-      await middleware(context2, async () => {
+      await middleware(context2, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
       expect(nextCalled).toBe(true);
     });

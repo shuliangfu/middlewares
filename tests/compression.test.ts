@@ -77,7 +77,7 @@ describe("Compression 中间件", () => {
   });
 
   describe("配置选项", () => {
-    it("应该支持自定义压缩级别", async () => {
+    it("应该支持自定义压缩级别", () => {
       const middleware = compression({
         level: 9,
       });
@@ -128,7 +128,7 @@ describe("Compression 中间件", () => {
 
       await middleware(context, async () => {});
 
-      const encoding = context.response?.headers.get("Content-Encoding");
+      const _encoding = context.response?.headers.get("Content-Encoding");
       // 小响应可能不会被压缩
       expect(context.response).toBeDefined();
     });

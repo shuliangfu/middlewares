@@ -7,7 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * CSRF Token 生成函数类型。
@@ -194,7 +194,8 @@ export function csrf(options: CsrfOptions = {}): Middleware<HttpContext> {
           JSON.stringify({
             error: {
               code: "CSRF_TOKEN_MISMATCH",
-              message: errorMessage ?? $tr("middlewares.csrf.tokenMismatch"),
+              message: errorMessage ??
+                $trCtx(ctx, "middlewares.csrf.tokenMismatch"),
               status: 403,
             },
           }),

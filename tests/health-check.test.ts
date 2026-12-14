@@ -19,8 +19,10 @@ describe("Health Check 中间件", () => {
       const context = createTestContext(request);
 
       let nextCalled = false;
-      await middleware(context, async () => {
+      await middleware(context, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
 
       expect(nextCalled).toBe(false); // 健康检查不应该调用 next
@@ -35,8 +37,10 @@ describe("Health Check 中间件", () => {
       const context = createTestContext(request);
 
       let nextCalled = false;
-      await middleware(context, async () => {
+      await middleware(context, () => {
         nextCalled = true;
+
+        return Promise.resolve();
       });
 
       expect(nextCalled).toBe(true); // 非健康检查路径应该调用 next
@@ -58,10 +62,11 @@ describe("Health Check 中间件", () => {
 
     it("应该支持自定义响应体", async () => {
       const middleware = healthCheck({
-        check: async () => ({
-          healthy: true,
-          details: { status: "healthy", timestamp: Date.now() },
-        }),
+        check: () =>
+          Promise.resolve({
+            healthy: true,
+            details: { status: "healthy", timestamp: Date.now() },
+          }),
       });
       const request = new Request("http://localhost:8000/health");
       const context = createTestContext(request);
@@ -88,9 +93,9 @@ describe("Health Check 中间件", () => {
     it("应该支持自定义检查函数", async () => {
       let checkCalled = false;
       const middleware = healthCheck({
-        check: async () => {
+        check: () => {
           checkCalled = true;
-          return { healthy: true };
+          return Promise.resolve({ healthy: true });
         },
       });
       const request = new Request("http://localhost:8000/health");

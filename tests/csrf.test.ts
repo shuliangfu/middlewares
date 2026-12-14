@@ -4,16 +4,24 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "@dreamer/test";
 import { csrf } from "../src/csrf.ts";
-import { setMiddlewaresLocale } from "../src/i18n.ts";
+import {
+  getMiddlewaresLocale,
+  type Locale,
+  setMiddlewaresLocale,
+} from "../src/i18n.ts";
 import { createTestContext } from "./helpers.ts";
 
 describe("CSRF 保护中间件", () => {
+  let previousLocale: Locale;
+
   beforeEach(() => {
+    previousLocale = getMiddlewaresLocale();
     setMiddlewaresLocale("en-US");
   });
 
   afterEach(() => {
-    // 清理测试
+    // Restore the locale so later test files keep the environment language.
+    setMiddlewaresLocale(previousLocale);
   });
 
   describe("基础功能", () => {
@@ -42,8 +50,10 @@ describe("CSRF 保护中间件", () => {
       });
       const getContext = createTestContext(getRequest);
 
-      await middleware(getContext, async () => {
+      await middleware(getContext, () => {
         getContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // GET 请求应该通过，不需要验证 Token，但会生成 Token
@@ -56,8 +66,10 @@ describe("CSRF 保护中间件", () => {
       });
       const headContext = createTestContext(headRequest);
 
-      await middleware(headContext, async () => {
+      await middleware(headContext, () => {
         headContext.response = new Response(null, { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(headContext.response?.status).toBe(200);
@@ -99,8 +111,10 @@ describe("CSRF 保护中间件", () => {
       const postContext = createTestContext(postRequest);
       postContext.cookies.set("_csrf", token);
 
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.status).toBe(200);
@@ -117,8 +131,10 @@ describe("CSRF 保护中间件", () => {
       postContext.cookies.set("_csrf", token);
       postContext.body = { _csrf: token };
 
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.status).toBe(200);
@@ -167,8 +183,10 @@ describe("CSRF 保护中间件", () => {
       const postContext = createTestContext(postRequest);
       postContext.cookies.set("_csrf", token);
 
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.status).toBe(200);
@@ -185,8 +203,10 @@ describe("CSRF 保护中间件", () => {
       postContext.cookies.set("_csrf", token);
       postContext.body = { custom_csrf: token };
 
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.status).toBe(200);
@@ -217,8 +237,10 @@ describe("CSRF 保护中间件", () => {
       const request = new Request("http://localhost:8000/api/public/data");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 应该跳过验证
@@ -238,8 +260,10 @@ describe("CSRF 保护中间件", () => {
       const postContext = createTestContext(postRequest);
       postContext.cookies.set("_csrf", token);
 
-      await middleware(postContext, async () => {
+      await middleware(postContext, () => {
         postContext.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(postContext.response?.status).toBe(200);

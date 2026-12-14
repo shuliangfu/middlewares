@@ -8,6 +8,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * Options for {@link rejectBrotliRequest}.
@@ -38,7 +39,10 @@ export function rejectBrotliRequest(
       !allowBrotliRequestEncoding &&
       contentEncodingIncludesBr(ctx.headers.get("content-encoding"))
     ) {
-      ctx.response = new Response("Unsupported Media Type", { status: 415 });
+      ctx.response = new Response(
+        $trCtx(ctx, "middlewares.rejectBrotliRequest.unsupportedMediaType"),
+        { status: 415 },
+      );
       return;
     }
     await next();

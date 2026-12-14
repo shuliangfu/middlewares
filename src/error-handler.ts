@@ -9,7 +9,7 @@ import type { Logger } from "@dreamer/logger";
 import { createLogger } from "@dreamer/logger";
 import type { ErrorMiddleware } from "@dreamer/middleware";
 import type { HttpContext, HttpError } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * 错误处理中间件的配置选项。
@@ -71,7 +71,7 @@ export function errorHandler(
     next: () => Promise<void>,
   ): Promise<void> => {
     // 记录错误日志（包含更多上下文信息）
-    logger.error("请求处理错误:", {
+    logger.error($trCtx(ctx, "middlewares.errorHandler.requestError"), {
       method: ctx.method,
       path: ctx.path,
       url: ctx.url.toString(),
@@ -182,7 +182,7 @@ function defaultFormatError(
   return {
     status,
     message: error.message ||
-      $tr("middlewares.errorHandler.internalServerError"),
+      $trCtx(ctx, "middlewares.errorHandler.internalServerError"),
     code,
     timestamp: new Date().toISOString(),
     details: includeDetails && Object.keys(details).length > 0
@@ -210,40 +210,52 @@ function generateErrorSuggestions(
   if (
     errorMessage.includes("cannot read") || errorMessage.includes("undefined")
   ) {
-    suggestions.push("检查变量是否已正确初始化");
-    suggestions.push("使用可选链操作符 (?.) 或空值合并操作符 (??)");
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionInit"));
+    suggestions.push(
+      $trCtx(ctx, "middlewares.errorHandler.suggestionOptionalChain"),
+    );
   }
 
   if (errorMessage.includes("not found") || errorMessage.includes("404")) {
-    suggestions.push(`检查路径 "${ctx.path}" 是否正确`);
-    suggestions.push("确认路由是否已正确注册");
+    suggestions.push(
+      $trCtx(ctx, "middlewares.errorHandler.suggestionPath", {
+        path: ctx.path,
+      }),
+    );
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionRoute"));
   }
 
   if (errorMessage.includes("permission") || errorMessage.includes("access")) {
-    suggestions.push("检查文件/目录权限");
-    suggestions.push("确认用户是否有足够的访问权限");
+    suggestions.push(
+      $trCtx(ctx, "middlewares.errorHandler.suggestionPermission"),
+    );
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionAccess"));
   }
 
   if (errorMessage.includes("timeout")) {
-    suggestions.push("增加请求超时时间");
-    suggestions.push("检查网络连接或服务器响应速度");
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionTimeout"));
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionNetwork"));
   }
 
   if (errorStack.includes("async") || errorStack.includes("await")) {
-    suggestions.push("检查异步函数是否正确使用 await");
-    suggestions.push("确认 Promise 是否被正确处理");
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionAwait"));
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionPromise"));
   }
 
   if (errorMessage.includes("json") || errorMessage.includes("parse")) {
-    suggestions.push("检查请求体格式是否正确");
-    suggestions.push("确认 Content-Type 头是否匹配");
+    suggestions.push(
+      $trCtx(ctx, "middlewares.errorHandler.suggestionBodyFormat"),
+    );
+    suggestions.push(
+      $trCtx(ctx, "middlewares.errorHandler.suggestionContentType"),
+    );
   }
 
   // 如果没有特定建议，提供通用建议
   if (suggestions.length === 0) {
-    suggestions.push("查看错误堆栈以定位问题");
-    suggestions.push("检查相关代码逻辑");
-    suggestions.push("确认依赖是否正确安装");
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionStack"));
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionLogic"));
+    suggestions.push($trCtx(ctx, "middlewares.errorHandler.suggestionDeps"));
   }
 
   return suggestions;

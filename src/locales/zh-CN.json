@@ -27,14 +27,62 @@
       "tokenMismatch": "禁止访问：CSRF 令牌不匹配"
     },
     "errorHandler": {
-      "internalServerError": "服务器内部错误"
+      "internalServerError": "服务器内部错误",
+      "requestError": "请求处理错误：",
+      "suggestionInit": "检查变量是否已正确初始化",
+      "suggestionOptionalChain": "使用可选链操作符 (?.) 或空值合并操作符 (??)",
+      "suggestionPath": "检查路径 \"{path}\" 是否正确",
+      "suggestionRoute": "确认路由是否已正确注册",
+      "suggestionPermission": "检查文件/目录权限",
+      "suggestionAccess": "确认用户是否有足够的访问权限",
+      "suggestionTimeout": "增加请求超时时间",
+      "suggestionNetwork": "检查网络连接或服务器响应速度",
+      "suggestionAwait": "检查异步函数是否正确使用 await",
+      "suggestionPromise": "确认 Promise 是否被正确处理",
+      "suggestionBodyFormat": "检查请求体格式是否正确",
+      "suggestionContentType": "确认 Content-Type 头是否匹配",
+      "suggestionStack": "查看错误堆栈以定位问题",
+      "suggestionLogic": "检查相关代码逻辑",
+      "suggestionDeps": "确认依赖是否正确安装"
     },
     "performanceAnalyzer": {
       "slowMiddleware": "[性能警告] 中间件 \"{name}\" 执行缓慢：{duration}ms（路径：{path}）",
-      "slowRequest": "[性能警告] 慢请求：{method} {path} - {duration}ms（状态码：{status}）"
+      "slowRequest": "[性能警告] 慢请求：{method} {path} - {duration}ms（状态码：{status}）",
+      "reportTitle": "性能分析报告",
+      "totalRequests": "总请求数",
+      "slowRequests": "慢请求数",
+      "middlewareCount": "中间件数",
+      "slowRequestsTitle": "慢请求（最近 20 条）",
+      "method": "方法",
+      "path": "路径",
+      "status": "状态码",
+      "durationMs": "耗时 (ms)",
+      "middlewareCountColumn": "中间件数",
+      "time": "时间",
+      "middlewareStatsTitle": "中间件性能统计（按平均耗时排序）",
+      "middlewareName": "中间件名称",
+      "callCount": "调用次数",
+      "totalTimeMs": "总耗时 (ms)",
+      "minTimeMs": "最小耗时 (ms)",
+      "maxTimeMs": "最大耗时 (ms)",
+      "avgTimeMs": "平均耗时 (ms)",
+      "unnamed": "(未命名)"
     },
     "staticFiles": {
       "forbidden": "禁止访问"
+    },
+    "bodyParser": {
+      "requestEntityTooLarge": "请求实体过大",
+      "badRequest": "错误的请求"
+    },
+    "rejectBrotliRequest": {
+      "unsupportedMediaType": "不支持的媒体类型"
+    },
+    "timeout": {
+      "requestTimeout": "请求超时"
+    },
+    "rateLimit": {
+      "tooManyRequests": "请求过多"
     }
   }
 }

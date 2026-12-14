@@ -27,14 +27,62 @@
       "tokenMismatch": "Forbidden: CSRF token mismatch"
     },
     "errorHandler": {
-      "internalServerError": "Internal Server Error"
+      "internalServerError": "Internal Server Error",
+      "requestError": "Request handling error:",
+      "suggestionInit": "Check whether the variable is initialized correctly",
+      "suggestionOptionalChain": "Use optional chaining (?.) or nullish coalescing (??)",
+      "suggestionPath": "Check whether the path \"{path}\" is correct",
+      "suggestionRoute": "Make sure the route is registered correctly",
+      "suggestionPermission": "Check file/directory permissions",
+      "suggestionAccess": "Make sure the user has sufficient access permissions",
+      "suggestionTimeout": "Increase the request timeout",
+      "suggestionNetwork": "Check the network connection or server response speed",
+      "suggestionAwait": "Check whether await is used correctly in async functions",
+      "suggestionPromise": "Make sure the Promise is handled correctly",
+      "suggestionBodyFormat": "Check whether the request body format is correct",
+      "suggestionContentType": "Make sure the Content-Type header matches",
+      "suggestionStack": "Inspect the error stack to locate the problem",
+      "suggestionLogic": "Check the related code logic",
+      "suggestionDeps": "Make sure dependencies are installed correctly"
     },
     "performanceAnalyzer": {
       "slowMiddleware": "[Performance] Middleware \"{name}\" slow: {duration}ms (path: {path})",
-      "slowRequest": "[Performance] Slow request: {method} {path} - {duration}ms (status: {status})"
+      "slowRequest": "[Performance] Slow request: {method} {path} - {duration}ms (status: {status})",
+      "reportTitle": "Performance Analysis Report",
+      "totalRequests": "Total Requests",
+      "slowRequests": "Slow Requests",
+      "middlewareCount": "Middlewares",
+      "slowRequestsTitle": "Slow Requests (latest 20)",
+      "method": "Method",
+      "path": "Path",
+      "status": "Status",
+      "durationMs": "Duration (ms)",
+      "middlewareCountColumn": "Middlewares",
+      "time": "Time",
+      "middlewareStatsTitle": "Middleware Performance (sorted by average duration)",
+      "middlewareName": "Middleware",
+      "callCount": "Calls",
+      "totalTimeMs": "Total (ms)",
+      "minTimeMs": "Min (ms)",
+      "maxTimeMs": "Max (ms)",
+      "avgTimeMs": "Average (ms)",
+      "unnamed": "(unnamed)"
     },
     "staticFiles": {
       "forbidden": "Forbidden"
+    },
+    "bodyParser": {
+      "requestEntityTooLarge": "Request Entity Too Large",
+      "badRequest": "Bad Request"
+    },
+    "rejectBrotliRequest": {
+      "unsupportedMediaType": "Unsupported Media Type"
+    },
+    "timeout": {
+      "requestTimeout": "Request Timeout"
+    },
+    "rateLimit": {
+      "tooManyRequests": "Too Many Requests"
     }
   }
 }

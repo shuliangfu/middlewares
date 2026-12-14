@@ -62,8 +62,10 @@ describe("Request Signature 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -167,8 +169,10 @@ describe("Request Signature 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -196,8 +200,10 @@ describe("Request Signature 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       expect(context.response?.status).toBe(200);
@@ -244,8 +250,10 @@ describe("Request Signature 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 应该通过（5 秒 < 10 秒 + 容差）
@@ -292,8 +300,10 @@ describe("Request Signature 中间件", () => {
       const request = new Request("http://localhost:8000/public/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       // 应该跳过验证

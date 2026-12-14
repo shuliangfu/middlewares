@@ -7,7 +7,7 @@
 
 import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
-import { $tr } from "./i18n.ts";
+import { $trCtx } from "./i18n.ts";
 
 /**
  * Single validation rule: field name, validate function, optional message and required flag.
@@ -76,14 +76,14 @@ function validateRequestSize(
 
   // 验证 URL 长度
   if (ctx.url.toString().length > maxUrlLength) {
-    return $tr("middlewares.requestValidator.urlTooLong", {
+    return $trCtx(ctx, "middlewares.requestValidator.urlTooLong", {
       max: String(maxUrlLength),
     });
   }
 
   // 验证查询参数数量
   if (ctx.query && Object.keys(ctx.query).length > maxQueryParams) {
-    return $tr("middlewares.requestValidator.tooManyQueryParams", {
+    return $trCtx(ctx, "middlewares.requestValidator.tooManyQueryParams", {
       max: String(maxQueryParams),
     });
   }
@@ -94,7 +94,7 @@ function validateRequestSize(
     headerSize += key.length + value.length + 4; // 4 for ": " and "\r\n"
   }
   if (headerSize > maxHeaderSize) {
-    return $tr("middlewares.requestValidator.headersTooLarge", {
+    return $trCtx(ctx, "middlewares.requestValidator.headersTooLarge", {
       max: String(maxHeaderSize),
     });
   }
@@ -104,13 +104,13 @@ function validateRequestSize(
     if (typeof ctx.body === "string") {
       const bodySize = new TextEncoder().encode(ctx.body).length;
       if (bodySize > maxBodySize) {
-        return $tr("middlewares.requestValidator.bodyTooLarge", {
+        return $trCtx(ctx, "middlewares.requestValidator.bodyTooLarge", {
           max: String(maxBodySize),
         });
       }
     } else if (ctx.body instanceof Uint8Array) {
       if (ctx.body.length > maxBodySize) {
-        return $tr("middlewares.requestValidator.bodyTooLarge", {
+        return $trCtx(ctx, "middlewares.requestValidator.bodyTooLarge", {
           max: String(maxBodySize),
         });
       }
@@ -120,7 +120,7 @@ function validateRequestSize(
         const jsonString = JSON.stringify(ctx.body);
         const bodySize = new TextEncoder().encode(jsonString).length;
         if (bodySize > maxBodySize) {
-          return $tr("middlewares.requestValidator.bodyTooLarge", {
+          return $trCtx(ctx, "middlewares.requestValidator.bodyTooLarge", {
             max: String(maxBodySize),
           });
         }
@@ -162,7 +162,8 @@ function validateRules(
     if (isRequired && (value === undefined || value === null || value === "")) {
       return formatError(
         rule.field,
-        rule.message || $tr("middlewares.requestValidator.thisFieldRequired"),
+        rule.message ||
+          $trCtx(ctx, "middlewares.requestValidator.thisFieldRequired"),
       );
     }
 
@@ -172,7 +173,8 @@ function validateRules(
       if (result === false) {
         return formatError(
           rule.field,
-          rule.message || $tr("middlewares.requestValidator.validationFailed"),
+          rule.message ||
+            $trCtx(ctx, "middlewares.requestValidator.validationFailed"),
         );
       } else if (typeof result === "string") {
         return formatError(rule.field, result);
@@ -269,7 +271,10 @@ export function requestValidator(
           JSON.stringify({
             error: {
               code: "VALIDATION_ERROR",
-              message: $tr("middlewares.requestValidator.validationFailed"),
+              message: $trCtx(
+                ctx,
+                "middlewares.requestValidator.validationFailed",
+              ),
               status: 400,
             },
           }),

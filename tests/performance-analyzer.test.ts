@@ -134,8 +134,10 @@ describe("Performance Analyzer 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       const stats = getPerformanceStats();
@@ -175,8 +177,10 @@ describe("Performance Analyzer 中间件", () => {
       // 创建 10 个请求
       for (let i = 0; i < 10; i++) {
         const context = createTestContext(request);
-        await middleware(context, async () => {
+        await middleware(context, () => {
           context.response = new Response("OK", { status: 200 });
+
+          return Promise.resolve();
         });
       }
 
@@ -201,8 +205,10 @@ describe("Performance Analyzer 中间件", () => {
       const request = new Request("http://localhost:8000/api");
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("OK", { status: 200 });
+
+        return Promise.resolve();
       });
 
       let stats = getPerformanceStats();
@@ -224,8 +230,10 @@ describe("Performance Analyzer 中间件", () => {
       });
       const context = createTestContext(request);
 
-      await middleware(context, async () => {
+      await middleware(context, () => {
         context.response = new Response("Created", { status: 201 });
+
+        return Promise.resolve();
       });
 
       const stats = getPerformanceStats();

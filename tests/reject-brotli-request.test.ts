@@ -28,8 +28,10 @@ describe("rejectBrotliRequest", () => {
     });
     const context = createTestContext(request);
     let nextCalled = false;
-    await middleware(context, async () => {
+    await middleware(context, () => {
       nextCalled = true;
+
+      return Promise.resolve();
     });
     expect(nextCalled).toBe(false);
     expect(context.response?.status).toBe(415);
@@ -43,8 +45,10 @@ describe("rejectBrotliRequest", () => {
     });
     const context = createTestContext(request);
     let nextCalled = false;
-    await middleware(context, async () => {
+    await middleware(context, () => {
       nextCalled = true;
+
+      return Promise.resolve();
     });
     expect(nextCalled).toBe(true);
   });
@@ -59,8 +63,10 @@ describe("rejectBrotliRequest", () => {
     });
     const context = createTestContext(request);
     let nextCalled = false;
-    await middleware(context, async () => {
+    await middleware(context, () => {
       nextCalled = true;
+
+      return Promise.resolve();
     });
     expect(nextCalled).toBe(true);
   });
