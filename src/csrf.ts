@@ -41,7 +41,7 @@ export interface CsrfOptions {
     /** 域名 */
     domain?: string;
   };
-  /** Token 生成函数（默认：生成 32 字节的随机字符串） */
+  /** Token 生成函数（默认：crypto.randomUUID()） */
   tokenGenerator?: CsrfTokenGenerator;
   /** 判断是否应该跳过 CSRF 检查的函数（默认：跳过 GET、HEAD、OPTIONS） */
   shouldSkip?: (ctx: HttpContext) => boolean;
@@ -51,20 +51,9 @@ export interface CsrfOptions {
   errorMessage?: string;
 }
 
-/**
- * 生成随机 Token
- *
- * @param length Token 长度（默认：32）
- * @returns 随机 Token 字符串
- */
-function generateRandomToken(length: number = 32): string {
-  const chars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+/** 默认 CSRF Token：UUID。 */
+function generateCsrfToken(): string {
+  return globalThis.crypto.randomUUID();
 }
 
 /**
@@ -147,7 +136,7 @@ export function csrf(options: CsrfOptions = {}): Middleware<HttpContext> {
     headerName = "X-CSRF-Token",
     fieldName = "_csrf",
     cookieOptions = {},
-    tokenGenerator = () => generateRandomToken(32),
+    tokenGenerator = generateCsrfToken,
     shouldSkip = defaultShouldSkip,
     shouldVerify = defaultShouldVerify,
     errorMessage,
