@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-15
+
+### Changed
+
+- **Default CSRF token is a UUID**: the CSRF middleware now generates the
+  default token with `crypto.randomUUID()` instead of a 32-character random
+  string. A custom `tokenGenerator` is unchanged.
+
 ## [1.1.2] - 2026-12-14
 
 ### Added

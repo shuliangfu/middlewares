@@ -193,9 +193,8 @@ app.use(responseCache({ ttl: 60, shouldCache: (ctx) => ctx.method === "GET" }));
 
 ## 📝 变更日志
 
-- **v1.1.2**（2026-12-14）：默认语言支持请求 locale（`ctx.locale`、
-  `ctx.req.locale`、`ctx.request.locale`）。补全中英文案。运行时 `console`
-  改为 logger。CI 测试环境设为中文。[完整变更](./CHANGELOG.md)
+- **v1.1.3**（2026-12-15）：默认 CSRF 令牌改为由 `crypto.randomUUID()`
+  生成的 UUID。[完整变更](./CHANGELOG.md)
 
 ---
 
