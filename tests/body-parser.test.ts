@@ -123,16 +123,20 @@ describe("Body Parser 中间件", () => {
       const payload = new TextEncoder().encode(
         `{"a":"${"x".repeat(64)}"}`,
       );
-      const request = new Request("http://localhost:8000/api", {
+      // Node's Request requires duplex when the body is a stream. Deno's
+      // RequestInit type does not declare that field.
+      const init: RequestInit & { duplex: "half" } = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        duplex: "half",
         body: new ReadableStream({
           start(controller) {
             controller.enqueue(payload);
             controller.close();
           },
         }),
-      });
+      };
+      const request = new Request("http://localhost:8000/api", init);
       const context = createTestContext(request);
 
       await middleware(context, async () => {});
