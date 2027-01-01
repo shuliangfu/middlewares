@@ -188,5 +188,34 @@ describe("CORS 中间件", () => {
         "3600",
       );
     });
+
+    it("没有要写的 CORS 头时不克隆响应", async () => {
+      const middleware = cors({ origin: "https://app.example.com" });
+      const original = new Response("OK", { status: 200 });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api"),
+        original,
+      );
+
+      await middleware(context, async () => {});
+
+      expect(context.response).toBe(original);
+    });
+
+    it("反射具体 Origin 时带上 Vary", async () => {
+      const middleware = cors({ origin: "https://app.example.com" });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api", {
+          headers: { Origin: "https://app.example.com" },
+        }),
+        new Response("OK"),
+      );
+
+      await middleware(context, async () => {});
+
+      expect(context.response?.headers.get("Access-Control-Allow-Origin"))
+        .toBe("https://app.example.com");
+      expect(context.response?.headers.get("Vary")).toBe("Origin");
+    });
   });
 });

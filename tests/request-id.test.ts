@@ -168,5 +168,24 @@ describe("Request ID 中间件", () => {
       expect(id2).toBeDefined();
       expect(id1).not.toBe(id2);
     });
+
+    it("响应头已经是同一个 Request ID 时不克隆响应", async () => {
+      const middleware = createRequestIdMiddleware();
+      const original = new Response("OK", {
+        headers: { "X-Request-ID": "abc" },
+      });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api", {
+          headers: { "X-Request-ID": "abc" },
+        }),
+      );
+
+      await middleware(context, () => {
+        context.response = original;
+        return Promise.resolve();
+      });
+
+      expect(context.response).toBe(original);
+    });
   });
 });

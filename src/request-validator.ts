@@ -19,7 +19,7 @@ export interface ValidationRule {
   validate: (value: unknown) => boolean | string;
   /** 错误消息（如果验证函数返回 false） */
   message?: string;
-  /** 是否必需（默认：false） */
+  /** 是否必需（默认：true，显式传 false 才允许缺省） */
   required?: boolean;
 }
 

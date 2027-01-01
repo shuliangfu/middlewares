@@ -66,10 +66,11 @@ export function timeout(
       }, timeoutMs);
     });
 
-    // 创建执行 Promise
+    // 创建执行 Promise。单独挂上 catch，超时先返回时下游的拒绝不会变成未处理 rejection。
     const executePromise = (async () => {
       await next();
     })();
+    executePromise.catch(() => {});
 
     // 使用 Promise.race 实现超时
     try {

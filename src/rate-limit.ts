@@ -34,6 +34,12 @@ export interface RateLimitOptions {
   message?: string;
   /** 达到限制时的状态码（默认：429） */
   statusCode?: number;
+  /**
+   * 内存表最多保留多少个键。默认 10000。
+   * 窗口内来自大量不同 IP 时，超出后丢掉最早写入的键，避免 Map 无上限增长。
+   * 被丢掉的键会重新计数，限流会略松，不会把进程撑满。
+   */
+  maxKeys?: number;
 }
 
 /**
@@ -128,10 +134,24 @@ export function rateLimit(
     skip = () => false,
     message,
     statusCode = 429,
+    maxKeys: maxKeysOption = 10_000,
   } = options;
+  const maxKeys = maxKeysOption >= 1 ? maxKeysOption : 10_000;
 
-  // 存储限流记录（键 -> 记录）
+  // 存储限流记录（键 -> 记录）。插入顺序即淘汰顺序。
   const store = new Map<string, RateLimitRecord>();
+
+  const evictForNewKey = (now: number): void => {
+    if (store.size < maxKeys) return;
+    for (const [key, record] of store) {
+      if (now > record.resetTime) store.delete(key);
+    }
+    while (store.size >= maxKeys) {
+      const oldest = store.keys().next().value;
+      if (oldest === undefined) break;
+      store.delete(oldest);
+    }
+  };
 
   // 定期清理过期的记录
   const cleanupInterval = setInterval(() => {
@@ -169,7 +189,8 @@ export function rateLimit(
     let record = store.get(key);
 
     if (!record || now > record.resetTime) {
-      // 创建新记录
+      if (!store.has(key)) evictForNewKey(now);
+      // 创建新记录。过期键复用原槽位，不增加表大小。
       record = {
         count: 0,
         resetTime: now + windowMs,

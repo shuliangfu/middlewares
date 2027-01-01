@@ -3,10 +3,11 @@
 ## 📊 Test Overview
 
 - **Package**: `@dreamer/middlewares`
-- **Version**: **1.1.0** (aligned with `deno.json`/`package.json`)
-- **Test framework**: @dreamer/test@^1.2.3
-- **Report date**: **2026-07-23**
-- **Test environment**: Deno 2.9+ / Bun 1.3+ / Node.js 22+
+- **Version**: **1.1.4** (aligned with `deno.json`/`package.json`)
+- **Test framework**: @dreamer/test@^1.2.6
+- **Report date**: **2027-01-01**
+- **Test environment**: Deno 2.9+ locally. Bun and Node.js were not re-run for
+  this report; CI on `dev` runs them.
 
 ---
 
@@ -33,73 +34,77 @@ npm run test:node
 
 ### Runtime Compatibility
 
-| Runtime  | Version | Passed    | Failed | Files | Duration |
-| -------- | ------- | --------- | ------ | ----- | -------- |
-| Deno     | 2.9+    | **209**   | **0**  | 17    | ~5s      |
-| Bun      | 1.3+    | **191**   | **0**  | 17    | ~1.5s    |
-| Node.js  | 22+     | **17/17** | **0**  | 17    | ~15s     |
+| Runtime | Version | Passed     | Failed | Files | Duration |
+| ------- | ------- | ---------- | ------ | ----- | -------- |
+| Deno    | 2.9+    | **218**    | **0**  | 19    | ~2s      |
+| Bun     | —       | not re-run | —      | 19    | —        |
+| Node.js | —       | not re-run | —      | 19    | —        |
 
-> All 17 test files are pure unit tests — no browser tests, no external
-> services, no exclusions needed. Deno/Bun counts differ due to runner
-> counting conventions; treat **0 failures** as the invariant.
+> Counts are `it()` cases. The Deno runner also printed 238 passed, which
+> includes 19 per-file cleanup steps and one `afterAll`. Bun and Node.js were
+> not re-run locally on 2027-01-01.
 
 ### Test File Statistics
 
-| #  | Test File                      | Tests | Status        |
-| -- | ------------------------------ | ----- | ------------- |
-| 1  | `body-parser.test.ts`          | 8     | ✅ All passed |
-| 2  | `compression.test.ts`          | 8     | ✅ All passed |
-| 3  | `cors.test.ts`                 | 9     | ✅ All passed |
-| 4  | `csrf.test.ts`                 | 16    | ✅ All passed |
-| 5  | `error-handler.test.ts`        | 10    | ✅ All passed |
-| 6  | `health-check.test.ts`         | 8     | ✅ All passed |
-| 7  | `metrics.test.ts`              | 19    | ✅ All passed |
-| 8  | `performance-analyzer.test.ts` | 14    | ✅ All passed |
-| 9  | `rate-limit.test.ts`           | 7     | ✅ All passed |
-| 10 | `request-id.test.ts`           | 12    | ✅ All passed |
-| 11 | `request-logger.test.ts`       | 6     | ✅ All passed |
-| 12 | `request-signature.test.ts`    | 18    | ✅ All passed |
-| 13 | `request-validator.test.ts`    | 16    | ✅ All passed |
-| 14 | `response-cache.test.ts`       | 21    | ✅ All passed |
-| 15 | `security-headers.test.ts`     | 15    | ✅ All passed |
-| 16 | `static-files.test.ts`         | 16    | ✅ All passed |
-| 17 | `timeout.test.ts`              | 6     | ✅ All passed |
+| #  | Test File                       | Tests | Status        |
+| -- | ------------------------------- | ----- | ------------- |
+| 1  | `body-parser.test.ts`           | 9     | ✅ All passed |
+| 2  | `compression.test.ts`           | 9     | ✅ All passed |
+| 3  | `cors.test.ts`                  | 11    | ✅ All passed |
+| 4  | `csrf.test.ts`                  | 15    | ✅ All passed |
+| 5  | `error-handler.test.ts`         | 9     | ✅ All passed |
+| 6  | `health-check.test.ts`          | 7     | ✅ All passed |
+| 7  | `i18n-locale.test.ts`           | 5     | ✅ All passed |
+| 8  | `metrics.test.ts`               | 19    | ✅ All passed |
+| 9  | `performance-analyzer.test.ts`  | 13    | ✅ All passed |
+| 10 | `rate-limit.test.ts`            | 10    | ✅ All passed |
+| 11 | `reject-brotli-request.test.ts` | 4     | ✅ All passed |
+| 12 | `request-id.test.ts`            | 12    | ✅ All passed |
+| 13 | `request-logger.test.ts`        | 5     | ✅ All passed |
+| 14 | `request-signature.test.ts`     | 17    | ✅ All passed |
+| 15 | `request-validator.test.ts`     | 15    | ✅ All passed |
+| 16 | `response-cache.test.ts`        | 21    | ✅ All passed |
+| 17 | `security-headers.test.ts`      | 15    | ✅ All passed |
+| 18 | `static-files.test.ts`          | 17    | ✅ All passed |
+| 19 | `timeout.test.ts`               | 5     | ✅ All passed |
 
 ---
 
 ## 🔍 Functional Test Details
 
-### 1. Body Parser Middleware (body-parser.test.ts) - 8 tests
+### 1. Body Parser Middleware (body-parser.test.ts) - 9 tests
 
 - ✅ JSON parsing, invalid JSON handling
 - ✅ URL-encoded form parsing, text request body parsing
 - ✅ Custom JSON/form/text size limits
+- ✅ Chunked body over the limit returns 413
+- ✅ A form field named `__proto__` is not copied onto the object
 
-### 2. Compression Middleware (compression.test.ts) - 8 tests
+### 2. Compression Middleware (compression.test.ts) - 9 tests
 
 - ✅ Create compression middleware, gzip/brotli compression
 - ✅ Skip compression for non-compressible responses
 - ✅ Custom compression level, file type filter, size threshold
 
-### 3. CORS Middleware (cors.test.ts) - 9 tests
+### 3. CORS Middleware (cors.test.ts) - 11 tests
 
 - ✅ Create CORS middleware, OPTIONS preflight, add CORS headers
 - ✅ Custom origin, methods, allowed headers, credentials, maxAge
 
-### 4. CSRF Protection Middleware (csrf.test.ts) - 16 tests
+### 4. CSRF Protection Middleware (csrf.test.ts) - 15 tests
 
 - ✅ Create middleware, GET token generation, skip safe methods
 - ✅ Verify POST token, header/form field token, reject invalid token
 - ✅ Custom cookie/header/form field names, token generation,
   shouldSkip/shouldVerify, error messages, cookie options
 
-### 5. Error Handler Middleware (error-handler.test.ts) - 10 tests
+### 5. Error Handler Middleware (error-handler.test.ts) - 9 tests
 
 - ✅ Create error handler middleware, sync/async error handling
 - ✅ Custom formatError, includeDetails, dev mode, error fix suggestions
 - ✅ JSON response formatting in dev/production mode
 
-### 6. Health Check Middleware (health-check.test.ts) - 8 tests
+### 6. Health Check Middleware (health-check.test.ts) - 7 tests
 
 - ✅ Create health check middleware, respond to health check, ignore
   non-health-check paths
@@ -111,13 +116,13 @@ npm run test:node
 - ✅ Custom path, shouldSkip, getMetricsStats, resetMetrics
 - ✅ Multi-request accumulation, latency statistics
 
-### 8. Performance Analyzer Middleware (performance-analyzer.test.ts) - 14 tests
+### 8. Performance Analyzer Middleware (performance-analyzer.test.ts) - 13 tests
 
 - ✅ Create performance analyzer middleware, record duration,
   clearPerformanceData, getPerformanceStats
 - ✅ Custom shouldSkip, multi-middleware chain duration
 
-### 9. Rate Limit Middleware (rate-limit.test.ts) - 7 tests
+### 9. Rate Limit Middleware (rate-limit.test.ts) - 10 tests
 
 - ✅ Create rate limit middleware, limit request count, window reset, custom
   key, skip
@@ -130,12 +135,12 @@ npm run test:node
   header, custom generator, disable reading from request header
 - ✅ Different IDs for multiple requests
 
-### 11. Request Logger Middleware (request-logger.test.ts) - 6 tests
+### 11. Request Logger Middleware (request-logger.test.ts) - 5 tests
 
 - ✅ Create request logger middleware, log request and response status code
 - ✅ Custom log format, skip logging
 
-### 12. Request Signature Middleware (request-signature.test.ts) - 18 tests
+### 12. Request Signature Middleware (request-signature.test.ts) - 17 tests
 
 - ✅ Create signature verification middleware, reject missing
   signature/timestamp/invalid signature/expired/future timestamp
@@ -144,7 +149,7 @@ npm run test:node
 - ✅ Signature generation, different signatures for different requests, query
   params and body in signature
 
-### 13. Request Validator Middleware (request-validator.test.ts) - 16 tests
+### 13. Request Validator Middleware (request-validator.test.ts) - 15 tests
 
 - ✅ Create validator middleware, unconfigured requests pass
 - ✅ Request body size and URL length, query param count limits
@@ -172,7 +177,7 @@ npm run test:node
   combination warning
 - ✅ Disable default security headers, custom security header values
 
-### 16. Static Files Middleware (static-files.test.ts) - 16 tests
+### 16. Static Files Middleware (static-files.test.ts) - 17 tests
 
 - ✅ Create static files middleware, custom root directory and path prefix,
   serve static files
@@ -180,7 +185,7 @@ npm run test:node
 - ✅ Enable/disable memory cache, cache max size and TTL, fetch from cache,
   cache update on file change
 
-### 17. Timeout Middleware (timeout.test.ts) - 6 tests
+### 17. Timeout Middleware (timeout.test.ts) - 5 tests
 
 - ✅ Create timeout middleware, pass within timeout, return on timeout
 - ✅ Custom error message, skip function
@@ -215,13 +220,13 @@ npm run test:node
 
 ## 📝 Conclusion
 
-✅ **Deno: 209 passed | Bun: 191 passed | Node.js: 17/17 files passed — 0 failures across all runtimes**
+✅ **Deno: 218 passed, 0 failed (19 files, local, 2027-01-01).** Bun and Node.js
+were not re-run for this report.
 
-@dreamer/middlewares covers 17 built-in middlewares with tests for both
-functionality and configuration. It can be used with @dreamer/server or any
-framework compatible with HttpContext. Fully compatible with Deno 2.9+, Bun 1.3+,
-and Node.js 22+.
+@dreamer/middlewares can be used with @dreamer/server or any framework
+compatible with HttpContext. This local run used Deno. CI on `dev` also runs Bun
+and Node.js.
 
 ---
 
-_Last updated: 2026-07-23_
+_Last updated: 2027-01-01_

@@ -57,6 +57,21 @@ function generateCsrfToken(): string {
 }
 
 /**
+ * 常数时间比较两个 token。
+ * 长度不同也走完较长的一侧，避免用 `!==` 在第一个不同字符处返回。
+ */
+function timingSafeEqualString(left: string, right: string): boolean {
+  const length = Math.max(left.length, right.length);
+  let diff = left.length ^ right.length;
+  for (let i = 0; i < length; i++) {
+    const a = i < left.length ? left.charCodeAt(i) : 0;
+    const b = i < right.length ? right.charCodeAt(i) : 0;
+    diff |= a ^ b;
+  }
+  return diff === 0;
+}
+
+/**
  * 默认判断是否应该跳过 CSRF 检查
  * 安全方法（GET、HEAD、OPTIONS）不需要 CSRF 保护
  *
@@ -178,7 +193,10 @@ export function csrf(options: CsrfOptions = {}): Middleware<HttpContext> {
       // 重新获取 Token（可能刚刚被设置）
       const tokenToVerify = ctx.cookies.get(cookieName);
 
-      if (!requestToken || !tokenToVerify || requestToken !== tokenToVerify) {
+      if (
+        !requestToken || !tokenToVerify ||
+        !timingSafeEqualString(requestToken, tokenToVerify)
+      ) {
         ctx.response = new Response(
           JSON.stringify({
             error: {

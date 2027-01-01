@@ -73,48 +73,68 @@ export function cors(options: CorsOptions = {}): Middleware<HttpContext> {
     return false;
   };
 
+  const allowOrigin = (
+    requestOrigin: string | null,
+  ): { value: string; reflect: boolean } | null => {
+    if (requestOrigin && originAllowed(requestOrigin)) {
+      return { value: requestOrigin, reflect: origin !== "*" };
+    }
+    if (origin === "*") {
+      return { value: "*", reflect: false };
+    }
+    return null;
+  };
+
+  const varyWithOrigin = (current: string | null): string => {
+    if (!current) return "Origin";
+    const hasOrigin = current.split(",").some((part) =>
+      part.trim().toLowerCase() === "origin"
+    );
+    return hasOrigin ? current : `${current}, Origin`;
+  };
+
+  const pushShared = (
+    list: Array<[string, string]>,
+    requestOrigin: string | null,
+    current: Headers | null,
+  ): void => {
+    const allow = allowOrigin(requestOrigin);
+    if (allow) {
+      list.push(["Access-Control-Allow-Origin", allow.value]);
+      if (allow.reflect) {
+        list.push(["Vary", varyWithOrigin(current?.get("Vary") ?? null)]);
+      }
+    }
+    if (exposedHeadersHeader) {
+      list.push(["Access-Control-Expose-Headers", exposedHeadersHeader]);
+    }
+    if (credentials) {
+      list.push(["Access-Control-Allow-Credentials", "true"]);
+    }
+  };
+
   return async (ctx: HttpContext, next: () => Promise<void>): Promise<void> => {
     const requestOrigin = ctx.headers.get("Origin");
 
     // 处理 OPTIONS 预检请求
     if (ctx.method === "OPTIONS") {
-      const headers = new Headers();
-
-      // 设置 Access-Control-Allow-Origin
-      if (requestOrigin && originAllowed(requestOrigin)) {
-        headers.set("Access-Control-Allow-Origin", requestOrigin);
-      } else if (origin === "*") {
-        headers.set("Access-Control-Allow-Origin", "*");
-      }
-
-      // 设置 Access-Control-Allow-Methods
-      headers.set("Access-Control-Allow-Methods", methodsHeader);
-
-      // 设置 Access-Control-Allow-Headers
+      const list: Array<[string, string]> = [];
+      pushShared(list, requestOrigin, null);
+      list.push(["Access-Control-Allow-Methods", methodsHeader]);
       const requestedHeaders = ctx.headers.get(
         "Access-Control-Request-Headers",
       );
-      if (requestedHeaders) {
-        headers.set("Access-Control-Allow-Headers", requestedHeaders);
-      } else {
-        headers.set("Access-Control-Allow-Headers", allowedHeadersHeader);
-      }
-
-      // 设置 Access-Control-Expose-Headers
-      if (exposedHeadersHeader) {
-        headers.set("Access-Control-Expose-Headers", exposedHeadersHeader);
-      }
-
-      // 设置 Access-Control-Allow-Credentials
-      if (credentials) {
-        headers.set("Access-Control-Allow-Credentials", "true");
-      }
-
-      // 设置 Access-Control-Max-Age
+      list.push([
+        "Access-Control-Allow-Headers",
+        requestedHeaders || allowedHeadersHeader,
+      ]);
       if (maxAgeHeader !== undefined) {
-        headers.set("Access-Control-Max-Age", maxAgeHeader);
+        list.push(["Access-Control-Max-Age", maxAgeHeader]);
       }
-
+      const headers = new Headers();
+      for (const [name, value] of list) {
+        headers.set(name, value);
+      }
       ctx.response = new Response(null, { status: 204, headers });
       return;
     }
@@ -122,31 +142,33 @@ export function cors(options: CorsOptions = {}): Middleware<HttpContext> {
     // 处理普通请求
     await next();
 
-    if (ctx.response) {
-      const headers = new Headers(ctx.response.headers);
-
-      // 设置 Access-Control-Allow-Origin
-      if (requestOrigin && originAllowed(requestOrigin)) {
-        headers.set("Access-Control-Allow-Origin", requestOrigin);
-      } else if (origin === "*") {
-        headers.set("Access-Control-Allow-Origin", "*");
-      }
-
-      // 设置 Access-Control-Expose-Headers
-      if (exposedHeadersHeader) {
-        headers.set("Access-Control-Expose-Headers", exposedHeadersHeader);
-      }
-
-      // 设置 Access-Control-Allow-Credentials
-      if (credentials) {
-        headers.set("Access-Control-Allow-Credentials", "true");
-      }
-
-      ctx.response = new Response(ctx.response.body, {
-        status: ctx.response.status,
-        statusText: ctx.response.statusText,
-        headers,
-      });
+    if (!ctx.response) {
+      return;
     }
+
+    const list: Array<[string, string]> = [];
+    pushShared(list, requestOrigin, ctx.response.headers);
+    const current = ctx.response.headers;
+    let unchanged = true;
+    for (const [name, value] of list) {
+      if (current.get(name) !== value) {
+        unchanged = false;
+        break;
+      }
+    }
+    // 没有要新增或改写的 CORS 头时，返回原响应
+    if (unchanged) {
+      return;
+    }
+
+    const headers = new Headers(current);
+    for (const [name, value] of list) {
+      headers.set(name, value);
+    }
+    ctx.response = new Response(ctx.response.body, {
+      status: ctx.response.status,
+      statusText: ctx.response.statusText,
+      headers,
+    });
   };
 }

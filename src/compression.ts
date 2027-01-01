@@ -42,22 +42,27 @@ export interface CompressionOptions {
   enableBrotli?: boolean;
 }
 
+/** 默认可压缩的 Content-Type 片段。模块级常量，避免每个响应重新分配数组。 */
+const COMPRESSIBLE_MARKERS = [
+  "text/",
+  "application/json",
+  "application/javascript",
+  "application/xml",
+  "application/rss+xml",
+  "application/atom+xml",
+  "image/svg+xml",
+];
+
 /**
- * 默认的 Content-Type 过滤器
- * 只压缩文本类型的响应
+ * 默认的 Content-Type 过滤器。
+ * 只压缩文本类型的响应。比较前转小写，因为 Content-Type 大小写不敏感。
  */
 function defaultFilter(contentType: string): boolean {
-  const textTypes = [
-    "text/",
-    "application/json",
-    "application/javascript",
-    "application/xml",
-    "application/rss+xml",
-    "application/atom+xml",
-    "image/svg+xml",
-  ];
-
-  return textTypes.some((type) => contentType.includes(type));
+  const lower = contentType.toLowerCase();
+  for (const marker of COMPRESSIBLE_MARKERS) {
+    if (lower.includes(marker)) return true;
+  }
+  return false;
 }
 
 /**
@@ -91,9 +96,9 @@ async function compressBrotli(
       const writer = stream.writable.getWriter();
       const reader = stream.readable.getReader();
 
-      // 写入数据（转换为新的 ArrayBuffer）
-      const buffer = new Uint8Array(data).buffer;
-      writer.write(buffer);
+      // 直接写入视图，避免再拷贝一份 ArrayBuffer。
+      // Uint8Array<ArrayBufferLike> 在类型上不是 BufferSource，运行时 write 接受这个视图。
+      writer.write(data as Uint8Array<ArrayBuffer>);
       writer.close();
 
       // 读取压缩后的数据
@@ -198,6 +203,15 @@ export function compression(
     if (!supportsGzip && !supportsBrotli) {
       // 客户端不支持压缩
       return;
+    }
+
+    // Content-Length 已经小于阈值时不必把正文读进内存
+    const declaredLength = ctx.response.headers.get("Content-Length");
+    if (declaredLength) {
+      const size = Number(declaredLength);
+      if (Number.isFinite(size) && size >= 0 && size < threshold) {
+        return;
+      }
     }
 
     // 读取响应体（需要克隆响应，因为响应体只能读取一次）

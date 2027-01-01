@@ -141,6 +141,9 @@ export function staticFiles(
     cacheTTL = 0, // 不过期
   } = options;
 
+  // 根目录的真实路径在创建时解析一次。请求里仍对每个文件做 realpath，并和这个根比较。
+  const rootReal = realPathWithMissingSegments(resolve(root));
+
   // 获取或创建缓存实例（基于 root 和 prefix 生成唯一键）
   const cacheKey = `${root}:${prefix}`;
   let fileCache: FileCache | null = null;
@@ -206,7 +209,6 @@ export function staticFiles(
 
     try {
       // 构建完整文件路径，并用 realpath 笼子限制在根目录内
-      const rootReal = realPathWithMissingSegments(resolve(root));
       let fullPath = join(rootReal, filePath);
       const fullReal = realPathWithMissingSegments(fullPath);
       if (!isCanonicalWithinRoot(fullReal, rootReal)) {
@@ -361,26 +363,26 @@ export function staticFiles(
  * @param filePath 文件路径
  * @returns Content-Type
  */
+const STATIC_MIME_TYPES: Record<string, string> = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".js": "application/javascript",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".eot": "application/vnd.ms-fontobject",
+};
+
 function getContentType(filePath: string): string {
   const ext = extname(filePath).toLowerCase();
-  const mimeTypes: Record<string, string> = {
-    ".html": "text/html",
-    ".css": "text/css",
-    ".js": "application/javascript",
-    ".json": "application/json",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".gif": "image/gif",
-    ".svg": "image/svg+xml",
-    ".ico": "image/x-icon",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-    ".ttf": "font/ttf",
-    ".eot": "application/vnd.ms-fontobject",
-  };
-
-  return mimeTypes[ext] || "application/octet-stream";
+  return STATIC_MIME_TYPES[ext] || "application/octet-stream";
 }
 
 /**

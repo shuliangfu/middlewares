@@ -3,10 +3,11 @@
 ## 📊 测试概览
 
 - **包名**：`@dreamer/middlewares`
-- **版本**：**1.1.0**（与 `deno.json`/`package.json` 一致）
-- **测试框架**：@dreamer/test@^1.2.3
-- **报告日期**：**2026-07-23**
-- **测试环境**：Deno 2.9+ / Bun 1.3+ / Node.js 22+
+- **版本**：**1.1.4**（与 `deno.json`/`package.json` 一致）
+- **测试框架**：@dreamer/test@^1.2.6
+- **报告日期**：**2027-01-01**
+- **测试环境**：本地 Deno 2.9+。这次没有重跑 Bun 和 Node.js，由 `dev` 上的 CI
+  覆盖。
 
 ---
 
@@ -33,72 +34,74 @@ npm run test:node
 
 ### 运行时兼容性
 
-| 运行时  | 版本  | 通过      | 失败  | 文件   | 耗时   |
-| ------- | ----- | --------- | ----- | ------ | ------ |
-| Deno    | 2.9+  | **209**   | **0** | 17     | ~5s    |
-| Bun     | 1.3+  | **191**   | **0** | 17     | ~1.5s  |
-| Node.js | 22+   | **17/17** | **0** | 17     | ~15s   |
+| 运行时  | 版本 | 通过       | 失败  | 文件 | 耗时 |
+| ------- | ---- | ---------- | ----- | ---- | ---- |
+| Deno    | 2.9+ | **218**    | **0** | 19   | ~2s  |
+| Bun     | —    | 本地未重跑 | —     | 19   | —    |
+| Node.js | —    | 本地未重跑 | —     | 19   | —    |
 
-> 17 个测试文件均为纯单元测试——无浏览器测试、无外部服务、无需排除。
-> Deno/Bun 条数因运行器计数方式不同而异——以 **0 失败** 为准。
+> 数字是 `it()` 用例数。Deno 运行器还打印了 238 passed，其中包含每个文件的
+> cleanup 和一次 `afterAll`。2027-01-01 这次没有在本地重跑 Bun 和 Node.js。
 
 ### 测试文件统计
 
-| #  | 测试文件                       | 用例数 | 状态        |
-| -- | ------------------------------ | ------ | ----------- |
-| 1  | `body-parser.test.ts`          | 8      | ✅ 全部通过 |
-| 2  | `compression.test.ts`          | 8      | ✅ 全部通过 |
-| 3  | `cors.test.ts`                 | 9      | ✅ 全部通过 |
-| 4  | `csrf.test.ts`                 | 16     | ✅ 全部通过 |
-| 5  | `error-handler.test.ts`        | 10     | ✅ 全部通过 |
-| 6  | `health-check.test.ts`         | 8      | ✅ 全部通过 |
-| 7  | `metrics.test.ts`              | 19     | ✅ 全部通过 |
-| 8  | `performance-analyzer.test.ts` | 14     | ✅ 全部通过 |
-| 9  | `rate-limit.test.ts`           | 7      | ✅ 全部通过 |
-| 10 | `request-id.test.ts`           | 12     | ✅ 全部通过 |
-| 11 | `request-logger.test.ts`       | 6      | ✅ 全部通过 |
-| 12 | `request-signature.test.ts`    | 18     | ✅ 全部通过 |
-| 13 | `request-validator.test.ts`    | 16     | ✅ 全部通过 |
-| 14 | `response-cache.test.ts`       | 21     | ✅ 全部通过 |
-| 15 | `security-headers.test.ts`     | 15     | ✅ 全部通过 |
-| 16 | `static-files.test.ts`         | 16     | ✅ 全部通过 |
-| 17 | `timeout.test.ts`              | 6      | ✅ 全部通过 |
+| #  | 测试文件                        | 用例数 | 状态        |
+| -- | ------------------------------- | ------ | ----------- |
+| 1  | `body-parser.test.ts`           | 9      | ✅ 全部通过 |
+| 2  | `compression.test.ts`           | 9      | ✅ 全部通过 |
+| 3  | `cors.test.ts`                  | 11     | ✅ 全部通过 |
+| 4  | `csrf.test.ts`                  | 15     | ✅ 全部通过 |
+| 5  | `error-handler.test.ts`         | 9      | ✅ 全部通过 |
+| 6  | `health-check.test.ts`          | 7      | ✅ 全部通过 |
+| 7  | `i18n-locale.test.ts`           | 5      | ✅ 全部通过 |
+| 8  | `metrics.test.ts`               | 19     | ✅ 全部通过 |
+| 9  | `performance-analyzer.test.ts`  | 13     | ✅ 全部通过 |
+| 10 | `rate-limit.test.ts`            | 10     | ✅ 全部通过 |
+| 11 | `reject-brotli-request.test.ts` | 4      | ✅ 全部通过 |
+| 12 | `request-id.test.ts`            | 12     | ✅ 全部通过 |
+| 13 | `request-logger.test.ts`        | 5      | ✅ 全部通过 |
+| 14 | `request-signature.test.ts`     | 17     | ✅ 全部通过 |
+| 15 | `request-validator.test.ts`     | 15     | ✅ 全部通过 |
+| 16 | `response-cache.test.ts`        | 21     | ✅ 全部通过 |
+| 17 | `security-headers.test.ts`      | 15     | ✅ 全部通过 |
+| 18 | `static-files.test.ts`          | 17     | ✅ 全部通过 |
+| 19 | `timeout.test.ts`               | 5      | ✅ 全部通过 |
 
 ---
 
 ## 🔍 功能测试详情
 
-### 1. Body Parser 中间件 (body-parser.test.ts) - 8 项
+### 1. Body Parser 中间件 (body-parser.test.ts) - 9 项
 
 - ✅ JSON 解析、非法 JSON 处理
 - ✅ URL 编码表单解析、文本请求体解析
 - ✅ 自定义 JSON/表单/文本大小限制
 
-### 2. Compression 中间件 (compression.test.ts) - 8 项
+### 2. Compression 中间件 (compression.test.ts) - 9 项
 
 - ✅ 创建压缩中间件，gzip/brotli 压缩
 - ✅ 对不可压缩响应跳过压缩
 - ✅ 自定义压缩级别、文件类型过滤、大小阈值
 
-### 3. CORS 中间件 (cors.test.ts) - 9 项
+### 3. CORS 中间件 (cors.test.ts) - 11 项
 
 - ✅ 创建 CORS 中间件、OPTIONS 预检、添加 CORS 头
 - ✅ 自定义 origin、methods、allowed headers、credentials、maxAge
 
-### 4. CSRF 防护中间件 (csrf.test.ts) - 16 项
+### 4. CSRF 防护中间件 (csrf.test.ts) - 15 项
 
 - ✅ 创建中间件、GET 生成 token、跳过安全方法
 - ✅ 校验 POST token、header/表单字段 token、拒绝无效 token
 - ✅ 自定义 cookie/header/表单字段名、token
   生成、shouldSkip/shouldVerify、错误信息、cookie 选项
 
-### 5. Error Handler 中间件 (error-handler.test.ts) - 10 项
+### 5. Error Handler 中间件 (error-handler.test.ts) - 9 项
 
 - ✅ 创建错误处理中间件、同步/异步错误处理
 - ✅ 自定义 formatError、includeDetails、开发模式、错误修复建议
 - ✅ 开发/生产模式下 JSON 响应格式化
 
-### 6. Health Check 中间件 (health-check.test.ts) - 8 项
+### 6. Health Check 中间件 (health-check.test.ts) - 7 项
 
 - ✅ 创建健康检查中间件、响应健康检查、忽略非健康检查路径
 - ✅ 自定义路径、响应体、状态码、检查函数
@@ -109,12 +112,12 @@ npm run test:node
 - ✅ 自定义路径、shouldSkip、getMetricsStats、resetMetrics
 - ✅ 多请求累计、延迟统计
 
-### 8. Performance Analyzer 中间件 (performance-analyzer.test.ts) - 14 项
+### 8. Performance Analyzer 中间件 (performance-analyzer.test.ts) - 13 项
 
 - ✅ 创建性能分析中间件、记录耗时、clearPerformanceData、getPerformanceStats
 - ✅ 自定义 shouldSkip、多中间件链耗时
 
-### 9. Rate Limit 中间件 (rate-limit.test.ts) - 7 项
+### 9. Rate Limit 中间件 (rate-limit.test.ts) - 10 项
 
 - ✅ 创建限流中间件、限制请求数、时间窗重置、自定义 key、skip
 
@@ -124,18 +127,18 @@ npm run test:node
 - ✅ 从请求头读取已有 ID、自定义头名、禁用响应头、自定义生成器、禁用从请求头读取
 - ✅ 多请求使用不同 ID
 
-### 11. Request Logger 中间件 (request-logger.test.ts) - 6 项
+### 11. Request Logger 中间件 (request-logger.test.ts) - 5 项
 
 - ✅ 创建请求日志中间件、记录请求与响应状态码
 - ✅ 自定义日志格式、跳过日志
 
-### 12. Request Signature 中间件 (request-signature.test.ts) - 18 项
+### 12. Request Signature 中间件 (request-signature.test.ts) - 17 项
 
 - ✅ 创建签名校验中间件，拒绝缺失签名/时间戳/无效签名/过期/未来时间戳
 - ✅ 接受有效签名，自定义算法/头名/过期时间/时间戳容差/shouldSkip/错误信息
 - ✅ 签名生成、不同请求不同签名、签名包含 query 与 body
 
-### 13. Request Validator 中间件 (request-validator.test.ts) - 16 项
+### 13. Request Validator 中间件 (request-validator.test.ts) - 15 项
 
 - ✅ 创建校验中间件、未配置请求放行
 - ✅ 请求体大小与 URL 长度、查询参数数量限制
@@ -159,13 +162,13 @@ npm run test:node
 - ✅ 动态/异步动态安全策略、配置校验、COEP 与 COOP 组合告警
 - ✅ 禁用默认安全头、自定义安全头取值
 
-### 16. Static Files 中间件 (static-files.test.ts) - 16 项
+### 16. Static Files 中间件 (static-files.test.ts) - 17 项
 
 - ✅ 创建静态文件中间件、自定义根目录与路径前缀、提供静态文件
 - ✅ 自定义 index 文件、缓存控制、ETag、Last-Modified
 - ✅ 启用/禁用内存缓存、缓存最大容量与 TTL、从缓存读取、文件变更后缓存更新
 
-### 17. Timeout 中间件 (timeout.test.ts) - 6 项
+### 17. Timeout 中间件 (timeout.test.ts) - 5 项
 
 - ✅ 创建超时中间件、超时内通过、超时返回
 - ✅ 自定义错误信息、skip 函数
@@ -196,12 +199,12 @@ npm run test:node
 
 ## 📝 结论
 
-✅ **Deno：209 通过 | Bun：191 通过 | Node.js：17/17 文件通过——三端均 0 失败**
+✅ **Deno：218 通过，0 失败（19 个文件，本地，2027-01-01）。** 这次没有重跑 Bun
+和 Node.js。
 
-@dreamer/middlewares 提供 17 个内置中间件，功能与配置均有测试覆盖。可与
-@dreamer/server 或任意兼容 HttpContext 的框架配合使用。全面兼容 Deno 2.9+、
-Bun 1.3+ 和 Node.js 22+。
+@dreamer/middlewares 可与 @dreamer/server 或任意兼容 HttpContext 的框架配合
+使用。这次本地跑的是 Deno。`dev` 上的 CI 还会跑 Bun 和 Node.js。
 
 ---
 
-_最后更新：2026-07-23_
+_最后更新：2027-01-01_

@@ -75,8 +75,11 @@ export function requestId(
     // 继续处理请求
     await next();
 
-    // 在响应头中包含 Request ID（如果启用）
+    // 在响应头中包含 Request ID（如果启用）。已经是同一个值时不克隆响应。
     if (includeInResponse && ctx.response) {
+      if (ctx.response.headers.get(headerName) === requestId) {
+        return;
+      }
       const headers = new Headers(ctx.response.headers);
       headers.set(headerName, requestId);
       ctx.response = new Response(ctx.response.body, {

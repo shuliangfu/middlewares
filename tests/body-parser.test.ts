@@ -117,5 +117,45 @@ describe("Body Parser 中间件", () => {
       // 应该不抛出错误
       expect(typeof middleware).toBe("function");
     });
+
+    it("分块正文超过限制时返回 413", async () => {
+      const middleware = bodyParser({ json: { limit: 16 } });
+      const payload = new TextEncoder().encode(
+        `{"a":"${"x".repeat(64)}"}`,
+      );
+      const request = new Request("http://localhost:8000/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(payload);
+            controller.close();
+          },
+        }),
+      });
+      const context = createTestContext(request);
+
+      await middleware(context, async () => {});
+
+      expect(context.response?.status).toBe(413);
+      expect(context.body).toBeUndefined();
+    });
+
+    it("表单字段 __proto__ 不会写进对象", async () => {
+      const middleware = bodyParser();
+      const request = new Request("http://localhost:8000/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "name=ada&__proto__=polluted",
+      });
+      const context = createTestContext(request);
+
+      await middleware(context, async () => {});
+
+      const body = context.body as Record<string, string>;
+      expect(body.name).toBe("ada");
+      expect(Object.hasOwn(body, "__proto__")).toBe(false);
+      expect(({} as { polluted?: string }).polluted).toBeUndefined();
+    });
   });
 });

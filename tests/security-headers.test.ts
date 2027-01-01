@@ -35,6 +35,29 @@ describe("Security Headers 中间件", () => {
         "strict-origin-when-cross-origin",
       );
     });
+
+    it("安全头已经齐时不克隆响应", async () => {
+      const middleware = securityHeaders();
+      const original = new Response("OK", {
+        status: 200,
+        headers: {
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "X-XSS-Protection": "1; mode=block",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+        },
+      });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api"),
+      );
+
+      await middleware(context, () => {
+        context.response = original;
+        return Promise.resolve();
+      });
+
+      expect(context.response).toBe(original);
+    });
   });
 
   describe("新增安全头", () => {

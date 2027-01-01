@@ -7,7 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [1.1.4] - 2027-01-01
+
+### Fixed
+
+- **`bodyParser`**: chunked bodies honor the size limit. Reading stops once the
+  configured byte limit for that type is exceeded, including requests that omit
+  `Content-Length`.
+- **`bodyParser`**: form field `__proto__` is ignored for URL-encoded and
+  multipart bodies.
+- **`csrf`**: tokens are compared in constant time. A matching token still
+  passes. A mismatch still returns 403.
+- **`responseCache`**: `getResponseCacheStats` and `clearResponseCache` use the
+  same key as `responseCache`, matching `maxSize`, `ttl`, `cacheControl`, and
+  `maxAge`, with the same defaults.
+- **`metrics`**: Prometheus text writes each HELP and TYPE line once.
+- **`timeout`**: a timed-out request no longer leaves a later downstream
+  rejection unhandled.
+
+### Changed
+
+- **`rateLimit`**: the in-memory store is capped. `maxKeys` defaults to 10000.
+  When a new client would grow the map past that, expired keys are dropped
+  first, then the oldest key. A dropped key starts a new window. Set `maxKeys`
+  to raise the cap. Values below 1 use the default.
+- **`metrics`**: per-path stats are capped. `maxPaths` defaults to 1000. Values
+  below 1 use the default. Past the cap, the oldest path is dropped.
+  Response-time samples use a ring buffer.
+- **`compression`**: when `Content-Length` is already under the threshold, the
+  body is not read and the response is not cloned. `Content-Type` matching
+  ignores case.
+- **`securityHeaders`**: when every header it would set is already present with
+  the same value, the original `Response` is returned.
+- **`cors`**: when every header it would set is already present with the same
+  value, the original `Response` is returned. Reflecting a specific origin also
+  sets `Vary: Origin`.
+- **`requestId`**: when the response already has that header equal to this
+  request's id, the original `Response` is returned.
+- **`staticFiles`**: the root real path is resolved once when the middleware is
+  created. Each requested file is still realpath-checked inside that root. The
+  MIME map is shared. Its file cache evicts the least recently used entry from
+  the front of the map.
+- **`responseCache`**: evicts the least recently used entry from the front of
+  the map.
+- **`requestSignature`**: an HMAC key is imported once per secret and algorithm.
+  The string-secret cache holds at most 32 keys.
+- **Dependency ranges** (package dependencies, not one middleware):
+  `@dreamer/server` `^1.4.0`, `@dreamer/runtime-adapter` `^1.2.5`,
+  `@dreamer/test` `^1.2.6`. The `tsx` dev dependency is `^4.23.18`.
 
 ## [1.1.3] - 2026-12-15
 

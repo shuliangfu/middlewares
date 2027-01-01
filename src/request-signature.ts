@@ -75,6 +75,53 @@ function defaultSignFields(ctx: HttpContext, timestamp: number): string {
   return parts.join("|");
 }
 
+const textEncoder = new TextEncoder();
+
+/** 同一密钥和算法只 import 一次。字符串密钥最多保留 32 个。 */
+const HMAC_KEY_CACHE_MAX = 32;
+const hmacKeyCache = new Map<string, Promise<CryptoKey>>();
+
+function hashAlgFor(
+  algorithm: HmacAlgorithm,
+): "SHA-256" | "SHA-384" | "SHA-512" {
+  if (algorithm === "HS256") return "SHA-256";
+  if (algorithm === "HS384") return "SHA-384";
+  return "SHA-512";
+}
+
+function getHmacKey(
+  secret: string | CryptoKey,
+  algorithm: HmacAlgorithm,
+): Promise<CryptoKey> {
+  if (secret instanceof CryptoKey) {
+    return Promise.resolve(secret);
+  }
+  const id = `${algorithm}\0${secret}`;
+  const cached = hmacKeyCache.get(id);
+  if (cached) {
+    hmacKeyCache.delete(id);
+    hmacKeyCache.set(id, cached);
+    return cached;
+  }
+  const pending = globalThis.crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(secret),
+    { name: "HMAC", hash: hashAlgFor(algorithm) },
+    false,
+    ["sign", "verify"],
+  ).catch((error: unknown) => {
+    hmacKeyCache.delete(id);
+    throw error;
+  });
+  hmacKeyCache.set(id, pending);
+  while (hmacKeyCache.size > HMAC_KEY_CACHE_MAX) {
+    const oldest = hmacKeyCache.keys().next().value;
+    if (oldest === undefined) break;
+    hmacKeyCache.delete(oldest);
+  }
+  return pending;
+}
+
 /**
  * 生成 HMAC 签名
  *
@@ -89,33 +136,12 @@ async function generateHMACSignature(
   algorithm: HmacAlgorithm,
 ): Promise<string> {
   const crypto = globalThis.crypto;
-  let key: CryptoKey;
-
-  if (secret instanceof CryptoKey) {
-    key = secret;
-  } else {
-    const hashAlg = algorithm === "HS256"
-      ? "SHA-256"
-      : algorithm === "HS384"
-      ? "SHA-384"
-      : "SHA-512";
-
-    key = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(secret),
-      {
-        name: "HMAC",
-        hash: hashAlg,
-      },
-      false,
-      ["sign"],
-    );
-  }
+  const key = await getHmacKey(secret, algorithm);
 
   const signatureBuffer = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(data),
+    textEncoder.encode(data),
   );
 
   // 转换为 Base64
@@ -143,28 +169,7 @@ async function verifyHMACSignature(
   algorithm: HmacAlgorithm,
 ): Promise<boolean> {
   const crypto = globalThis.crypto;
-  let key: CryptoKey;
-
-  if (secret instanceof CryptoKey) {
-    key = secret;
-  } else {
-    const hashAlg = algorithm === "HS256"
-      ? "SHA-256"
-      : algorithm === "HS384"
-      ? "SHA-384"
-      : "SHA-512";
-
-    key = await crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(secret),
-      {
-        name: "HMAC",
-        hash: hashAlg,
-      },
-      false,
-      ["verify"],
-    );
-  }
+  const key = await getHmacKey(secret, algorithm);
 
   // 解码 Base64 签名（处理无效字符）
   let signatureBuffer: ArrayBuffer;
@@ -183,7 +188,7 @@ async function verifyHMACSignature(
       "HMAC",
       key,
       signatureBuffer,
-      new TextEncoder().encode(data),
+      textEncoder.encode(data),
     );
   } catch {
     // 任何错误都表示签名无效

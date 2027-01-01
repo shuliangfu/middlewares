@@ -159,9 +159,24 @@ export function securityHeaders(
       })
       : staticHeaderList;
 
-    // 创建新的响应头
-    const headers = new Headers(ctx.response.headers);
+    const existing = ctx.response.headers;
     const isHttps = ctx.url.protocol === "https:";
+    let missing = false;
+    for (const [name, value] of headerList) {
+      if (name === "Strict-Transport-Security" && !isHttps) {
+        continue;
+      }
+      if (existing.get(name) !== value) {
+        missing = true;
+        break;
+      }
+    }
+    // 要写的头已经都在，返回原响应，避免每个请求克隆 body
+    if (!missing) {
+      return;
+    }
+
+    const headers = new Headers(existing);
     for (const [name, value] of headerList) {
       if (name === "Strict-Transport-Security" && !isHttps) {
         continue;
@@ -169,7 +184,6 @@ export function securityHeaders(
       headers.set(name, value);
     }
 
-    // 更新响应
     ctx.response = new Response(ctx.response.body, {
       status: ctx.response.status,
       statusText: ctx.response.statusText,

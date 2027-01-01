@@ -450,5 +450,28 @@ describe("Response Cache 中间件", () => {
 
       expect(context2.response?.headers.get("X-Cache")).toBe("MISS");
     });
+
+    it("统计和清空使用与创建时相同的配置键", async () => {
+      const options = {
+        maxSize: 1_234_567,
+        cacheControl: "private" as const,
+        maxAge: 9,
+      };
+      const middleware = responseCache(options);
+      const request = new Request("http://localhost:8000/api/stats-key");
+      const context = createTestContext(request);
+
+      await middleware(context, () => {
+        context.response = new Response("Cached", { status: 200 });
+        return Promise.resolve();
+      });
+
+      const stats = getResponseCacheStats(options);
+      expect(stats.count).toBe(1);
+      expect(stats.maxSize).toBe(1_234_567);
+
+      clearResponseCache(options);
+      expect(getResponseCacheStats(options).count).toBe(0);
+    });
   });
 });

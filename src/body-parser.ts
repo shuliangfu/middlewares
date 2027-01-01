@@ -9,6 +9,66 @@ import type { Middleware } from "@dreamer/middleware";
 import type { HttpContext } from "@dreamer/server";
 import { $trCtx } from "./i18n.ts";
 
+const textDecoder = new TextDecoder();
+
+/** 跳过 `__proto__`，避免表单键走到 Object.prototype 的 setter。 */
+function setOwnField<T>(
+  target: Record<string, T>,
+  key: string,
+  value: T,
+): void {
+  if (key === "__proto__") return;
+  target[key] = value;
+}
+
+/**
+ * 按块读取正文，累计超过 limit 立刻取消，避免只看 Content-Length 时被分块请求绕过。
+ * limit 为 undefined 时读完整个正文。返回 null 表示超出限制。
+ */
+async function readBodyLimited(
+  request: Request,
+  limit: number | undefined,
+): Promise<Uint8Array | null> {
+  const stream = request.body;
+  if (!stream) return new Uint8Array();
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (limit !== undefined && total > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // cancel 之后锁可能已经释放
+    }
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+function tooLarge(ctx: HttpContext): Response {
+  return new Response(
+    $trCtx(ctx, "middlewares.bodyParser.requestEntityTooLarge"),
+    { status: 413 },
+  );
+}
+
 /**
  * Body Parser 中间件的配置选项。
  *
@@ -79,56 +139,53 @@ export function bodyParser(
 
     const contentType = ctx.headers.get("Content-Type") || "";
     const contentLength = ctx.headers.get("Content-Length");
+    const limit = getLimit(contentType, { json, urlencoded, text, raw });
 
-    // 检查大小限制
+    // Content-Length 已经超限时不必再读正文
     if (contentLength) {
       const size = parseInt(contentLength, 10);
-      const limit = getLimit(contentType, { json, urlencoded, text, raw });
-      if (limit && size > limit) {
-        ctx.response = new Response(
-          $trCtx(ctx, "middlewares.bodyParser.requestEntityTooLarge"),
-          {
-            status: 413,
-          },
-        );
+      if (limit !== undefined && Number.isFinite(size) && size > limit) {
+        ctx.response = tooLarge(ctx);
         return;
       }
     }
 
     try {
-      // 解析请求体
-      if (contentType.includes("application/json")) {
-        const text = await ctx.request.text();
-        if (text) {
-          ctx.body = JSON.parse(text);
-        }
-      } else if (contentType.includes("application/x-www-form-urlencoded")) {
-        const text = await ctx.request.text();
-        if (text) {
-          const params = new URLSearchParams(text);
-          const formData: Record<string, string> = {};
-          params.forEach((value, key) => {
-            formData[key] = value;
-          });
-          ctx.body = formData;
-        }
-      } else if (contentType.startsWith("text/")) {
-        ctx.body = await ctx.request.text();
-      } else if (contentType.includes("multipart/form-data")) {
-        // multipart/form-data 需要特殊处理
+      if (contentType.includes("multipart/form-data")) {
         const formData = await ctx.request.formData();
         const data: Record<string, string | File> = {};
         for (const [key, value] of formData.entries()) {
-          data[key] = value;
+          setOwnField(data, key, value);
         }
         ctx.body = data;
-      } else if (contentType.includes("application/octet-stream")) {
-        ctx.body = await ctx.request.arrayBuffer();
       } else {
-        // 默认尝试解析为文本
-        const text = await ctx.request.text();
-        if (text) {
-          ctx.body = text;
+        const bytes = await readBodyLimited(ctx.request, limit);
+        if (bytes === null) {
+          ctx.response = tooLarge(ctx);
+          return;
+        }
+        if (contentType.includes("application/octet-stream")) {
+          ctx.body = bytes.buffer;
+        } else {
+          const text = textDecoder.decode(bytes);
+          if (contentType.includes("application/json")) {
+            if (text) ctx.body = JSON.parse(text);
+          } else if (
+            contentType.includes("application/x-www-form-urlencoded")
+          ) {
+            if (text) {
+              const params = new URLSearchParams(text);
+              const formData: Record<string, string> = {};
+              params.forEach((value, key) => {
+                setOwnField(formData, key, value);
+              });
+              ctx.body = formData;
+            }
+          } else if (contentType.startsWith("text/")) {
+            ctx.body = text;
+          } else if (text) {
+            ctx.body = text;
+          }
         }
       }
     } catch {

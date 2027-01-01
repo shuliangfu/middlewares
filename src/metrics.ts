@@ -57,6 +57,12 @@ export interface MetricsOptions {
   includePercentiles?: boolean;
   /** 最大保留的响应时间样本数（默认：1000） */
   maxSamples?: number;
+  /**
+   * 按路径统计的上限（默认：1000）。
+   * 超出后丢掉最早出现的路径，避免路径不断变化时 Map 无上限增长。
+   * 小于 1 的值使用默认值。
+   */
+  maxPaths?: number;
   /** 自定义标签提取函数 */
   extractLabels?: (ctx: HttpContext) => Record<string, string>;
 }
@@ -64,6 +70,9 @@ export interface MetricsOptions {
 /**
  * 全局指标存储
  */
+/** 响应时间环形缓冲的下一个写入位置。样本未满时不使用。 */
+let sampleCursor = 0;
+
 let globalStats: RequestStats = {
   total: 0,
   success: 0,
@@ -106,8 +115,11 @@ export function metrics(
     endpoint = "/metrics",
     includePercentiles = true,
     maxSamples = 1000,
+    maxPaths: maxPathsOption = 1000,
     extractLabels = () => ({}),
   } = options;
+
+  const maxPaths = maxPathsOption < 1 ? 1000 : maxPathsOption;
 
   return async (ctx: HttpContext, next: () => Promise<void>): Promise<void> => {
     // 处理指标端点请求
@@ -142,7 +154,7 @@ export function metrics(
     const responseTime = Date.now() - startTime;
 
     // 更新统计信息
-    updateStats(ctx, responseTime, maxSamples);
+    updateStats(ctx, responseTime, maxSamples, maxPaths);
   };
 }
 
@@ -153,6 +165,7 @@ function updateStats(
   ctx: HttpContext,
   responseTime: number,
   maxSamples: number,
+  maxPaths: number,
 ): void {
   const status = ctx.response?.status || 0;
   const path = ctx.path;
@@ -180,12 +193,17 @@ function updateStats(
   const methodCount = globalStats.byMethod.get(method) || 0;
   globalStats.byMethod.set(method, methodCount + 1);
 
-  // 更新路径统计
-  const pathStats = globalStats.byPath.get(path) || {
-    count: 0,
-    totalTime: 0,
-    errors: 0,
-  };
+  // 更新路径统计。新路径超出上限时丢掉最早出现的路径。
+  let pathStats = globalStats.byPath.get(path);
+  if (!pathStats) {
+    if (globalStats.byPath.size >= maxPaths) {
+      const oldest = globalStats.byPath.keys().next().value;
+      if (oldest !== undefined) {
+        globalStats.byPath.delete(oldest);
+      }
+    }
+    pathStats = { count: 0, totalTime: 0, errors: 0 };
+  }
   pathStats.count++;
   pathStats.totalTime += responseTime;
   if (status >= 400) {
@@ -204,11 +222,23 @@ function updateStats(
     responseTime,
   );
 
-  // 保留响应时间样本（限制数量）
-  globalStats.responseTime.times.push(responseTime);
-  if (globalStats.responseTime.times.length > maxSamples) {
-    globalStats.responseTime.times.shift();
+  pushResponseSample(responseTime, maxSamples);
+}
+
+/** 样本未满时追加；满了之后按环形覆盖，避免每次 shift 搬移整段数组。 */
+function pushResponseSample(responseTime: number, maxSamples: number): void {
+  const cap = maxSamples < 1 ? 1 : maxSamples;
+  const times = globalStats.responseTime.times;
+  if (times.length < cap) {
+    times.push(responseTime);
+    return;
   }
+  if (times.length > cap) {
+    times.length = cap;
+    sampleCursor = 0;
+  }
+  times[sampleCursor] = responseTime;
+  sampleCursor = (sampleCursor + 1) % cap;
 }
 
 /**
@@ -291,22 +321,26 @@ function generatePrometheusMetrics(includePercentiles: boolean): string {
     );
   }
 
-  // 按方法统计
-  for (const [method, count] of globalStats.byMethod.entries()) {
+  // 按方法统计。HELP/TYPE 只写一次。
+  if (globalStats.byMethod.size > 0) {
     lines.push(
       `# HELP http_requests_by_method Total number of HTTP requests by method`,
     );
     lines.push(`# TYPE http_requests_by_method counter`);
-    lines.push(`http_requests_by_method{method="${method}"} ${count}`);
+    for (const [method, count] of globalStats.byMethod.entries()) {
+      lines.push(`http_requests_by_method{method="${method}"} ${count}`);
+    }
   }
 
   // 按状态码统计
-  for (const [status, count] of globalStats.byStatus.entries()) {
+  if (globalStats.byStatus.size > 0) {
     lines.push(
       `# HELP http_requests_by_status Total number of HTTP requests by status code`,
     );
     lines.push(`# TYPE http_requests_by_status counter`);
-    lines.push(`http_requests_by_status{status="${status}"} ${count}`);
+    for (const [status, count] of globalStats.byStatus.entries()) {
+      lines.push(`http_requests_by_status{status="${status}"} ${count}`);
+    }
   }
 
   return lines.join("\n") + "\n";
@@ -325,6 +359,7 @@ export function getMetricsStats(): RequestStats {
  * Resets all metrics counters and response-time stats to initial values.
  */
 export function resetMetrics(): void {
+  sampleCursor = 0;
   globalStats = {
     total: 0,
     success: 0,

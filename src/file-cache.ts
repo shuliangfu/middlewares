@@ -83,8 +83,10 @@ export class FileCache {
       }
     }
 
-    // 更新访问时间（LRU）
+    // 更新访问时间，并移到 Map 末尾，淘汰时取第一个键即可
     item.accessTime = Date.now();
+    this.cache.delete(key);
+    this.cache.set(key, item);
     return item;
   }
 
@@ -110,7 +112,14 @@ export class FileCache {
       return;
     }
 
-    // 如果缓存已满，删除最久未使用的项（LRU）
+    // 覆盖时先移出旧项，避免淘汰扫描把自己算进去
+    const existing = this.cache.get(key);
+    if (existing) {
+      this.currentSize -= existing.content.length;
+      this.cache.delete(key);
+    }
+
+    // 如果缓存已满，删除最久未使用的项（Map 头部）
     while (
       this.currentSize + contentSize > this.maxSize && this.cache.size > 0
     ) {
@@ -120,12 +129,6 @@ export class FileCache {
     // 如果删除后仍然无法容纳，不缓存
     if (this.currentSize + contentSize > this.maxSize) {
       return;
-    }
-
-    // 如果键已存在，先删除旧项
-    const existing = this.cache.get(key);
-    if (existing) {
-      this.currentSize -= existing.content.length;
     }
 
     // 添加新项
@@ -185,17 +188,8 @@ export class FileCache {
    * 用于在 set 时容量不足时腾出空间；内部使用，不对外暴露。
    */
   private evictLRU(): void {
-    let oldestKey: string | null = null;
-    let oldestTime = Infinity;
-
-    for (const [key, item] of this.cache.entries()) {
-      if (item.accessTime < oldestTime) {
-        oldestTime = item.accessTime;
-        oldestKey = key;
-      }
-    }
-
-    if (oldestKey) {
+    const oldestKey = this.cache.keys().next().value;
+    if (oldestKey !== undefined) {
       this.delete(oldestKey);
     }
   }

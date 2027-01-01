@@ -84,8 +84,10 @@ class ResponseCache {
       }
     }
 
-    // 更新访问时间（LRU）
+    // 更新访问时间，并移到 Map 末尾，淘汰时取第一个键即可
     item.accessTime = Date.now();
+    this.cache.delete(key);
+    this.cache.set(key, item);
     return item;
   }
 
@@ -105,7 +107,14 @@ class ResponseCache {
       return;
     }
 
-    // 如果缓存已满，删除最久未使用的项（LRU）
+    // 覆盖时先移出旧项，避免淘汰扫描把自己算进去
+    const existing = this.cache.get(key);
+    if (existing) {
+      this.currentSize -= existing.body.length;
+      this.cache.delete(key);
+    }
+
+    // 如果缓存已满，删除最久未使用的项（Map 头部）
     while (
       this.currentSize + bodySize > this.maxSize && this.cache.size > 0
     ) {
@@ -115,12 +124,6 @@ class ResponseCache {
     // 如果删除后仍然无法容纳，不缓存
     if (this.currentSize + bodySize > this.maxSize) {
       return;
-    }
-
-    // 如果键已存在，先删除旧项
-    const existing = this.cache.get(key);
-    if (existing) {
-      this.currentSize -= existing.body.length;
     }
 
     // 添加新项
@@ -179,17 +182,8 @@ class ResponseCache {
    * 在 set 时容量不足时调用以腾出空间；内部使用。
    */
   private evictLRU(): void {
-    let oldestKey: string | null = null;
-    let oldestTime = Infinity;
-
-    for (const [key, item] of this.cache.entries()) {
-      if (item.accessTime < oldestTime) {
-        oldestTime = item.accessTime;
-        oldestKey = key;
-      }
-    }
-
-    if (oldestKey) {
+    const oldestKey = this.cache.keys().next().value;
+    if (oldestKey !== undefined) {
       this.delete(oldestKey);
     }
   }
@@ -301,6 +295,19 @@ function defaultShouldSkip(ctx: HttpContext): boolean {
 const cacheInstances = new Map<string, ResponseCache>();
 
 /**
+ * 与 responseCache 创建实例时使用同一组默认值。
+ * maxSize、ttl、cacheControl、maxAge 都参与匹配。
+ */
+function responseCacheInstanceKey(options: ResponseCacheOptions): string {
+  return JSON.stringify({
+    maxSize: options.maxSize ?? 100 * 1024 * 1024,
+    ttl: options.ttl ?? 0,
+    cacheControl: options.cacheControl ?? "public",
+    maxAge: options.maxAge ?? 3600,
+  });
+}
+
+/**
  * 创建响应缓存中间件。
  *
  * 按 keyGenerator 生成的键缓存 GET/HEAD 的响应；命中时直接返回缓存或 304，
@@ -330,7 +337,7 @@ export function responseCache(
   } = options;
 
   // 获取或创建缓存实例（基于配置生成唯一键）
-  const cacheKey = JSON.stringify({
+  const cacheKey = responseCacheInstanceKey({
     maxSize,
     ttl,
     cacheControl,
@@ -462,9 +469,10 @@ export function responseCache(
 /**
  * 获取与给定配置对应的响应缓存实例的统计信息。
  *
- * 通过 options 中的 maxSize、ttl 匹配创建时的配置，返回该实例的 size、count、maxSize、usage。
+ * 通过 options 中的 maxSize、ttl、cacheControl、maxAge 匹配创建时的配置。
+ * 未传的字段使用与 responseCache 相同的默认值。
  *
- * @param options - 与创建 responseCache 时相同的配置子集（至少 maxSize、ttl 用于匹配）
+ * @param options - 与创建 responseCache 时相同的配置子集
  * @returns 统计对象；若未找到对应实例则返回全 0
  */
 export function getResponseCacheStats(
@@ -475,10 +483,7 @@ export function getResponseCacheStats(
   maxSize: number;
   usage: number;
 } {
-  const cacheKey = JSON.stringify({
-    maxSize: options.maxSize || 100 * 1024 * 1024,
-    ttl: options.ttl || 0,
-  });
+  const cacheKey = responseCacheInstanceKey(options);
   const cache = cacheInstances.get(cacheKey);
   if (cache) {
     return cache.getStats();
@@ -502,10 +507,7 @@ export function clearResponseCache(
   options?: ResponseCacheOptions,
 ): void {
   if (options) {
-    const cacheKey = JSON.stringify({
-      maxSize: options.maxSize || 100 * 1024 * 1024,
-      ttl: options.ttl || 0,
-    });
+    const cacheKey = responseCacheInstanceKey(options);
     const cache = cacheInstances.get(cacheKey);
     if (cache) {
       cache.clear();

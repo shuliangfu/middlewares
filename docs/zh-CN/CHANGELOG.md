@@ -7,15 +7,51 @@
 
 ---
 
-## [Unreleased]
+## [1.1.4] - 2027-01-01
+
+### 修复
+
+- **`bodyParser`**：分块正文也受大小限制。读正文时累计字节，超过该类型配置的上限就
+  停止。没有 `Content-Length` 的请求不能再绕过限制。
+- **`bodyParser`**：表单字段 `__proto__` 被忽略，包括 URL 编码和 multipart。
+- **`csrf`**：令牌按常数时间比较。相同的令牌仍然通过，不匹配仍然返回 403。
+- **`responseCache`**：`getResponseCacheStats` 与 `clearResponseCache` 跟
+  `responseCache` 用同一把键，按 `maxSize`、`ttl`、`cacheControl`、`maxAge`
+  匹配实例，默认值也相同。
+- **`metrics`**：Prometheus 文本里每种 HELP 和 TYPE 只写一次。
+- **`timeout`**：请求超时之后，下游晚到的拒绝不再变成未处理的 rejection。
+
+### 变更
+
+- **`rateLimit`**：内存表有上限。`maxKeys` 默认
+  10000。新的客户端会让表超过这个数时，先
+  删过期键，再删最早写入的键。被删掉的键重新开始计数。需要更大的表时设置
+  `maxKeys`。小于 1 的值使用默认值。
+- **`metrics`**：按路径统计有上限。`maxPaths` 默认 1000。小于 1 的值使用默认值。
+  超出上限后丢掉最早出现的路径。响应时间样本改为环形缓冲。
+- **`compression`**：`Content-Length`
+  已经小于阈值时不读正文、不克隆响应，并且忽略 `Content-Type` 的大小写。
+- **`securityHeaders`**：要写的头都已经存在且值相同的时候，返回原来的
+  `Response`。
+- **`cors`**：要写的头都已经存在且值相同的时候，返回原来的
+  `Response`。反射具体源时同时写 `Vary: Origin`。
+- **`requestId`**：响应里该头已经等于本次请求 ID 时，返回原来的 `Response`。
+- **`staticFiles`**：创建时解析一次根目录真实路径。每个请求的文件仍然做
+  realpath，并限制在这个根里面。MIME 表改为共用。内部文件缓存从 Map
+  头部淘汰最久未使用的项。
+- **`responseCache`**：从 Map 头部淘汰最久未使用的项。
+- **`requestSignature`**：同一密钥和算法的 HMAC 只导入一次。字符串密钥最多保留
+  32 个。
+- **依赖范围**（包依赖，不是某一个中间件）：`@dreamer/server` `^1.4.0`，
+  `@dreamer/runtime-adapter` `^1.2.5`，`@dreamer/test` `^1.2.6`。开发依赖 `tsx`
+  为 `^4.23.18`。
 
 ## [1.1.3] - 2026-12-15
 
 ### 变更
 
-- **默认 CSRF 令牌改为 UUID**：CSRF 中间件的默认令牌改为
-  `crypto.randomUUID()` 生成，不再使用 32 位随机字符串。自定义
-  `tokenGenerator` 不受影响。
+- **默认 CSRF 令牌改为 UUID**：CSRF 中间件的默认令牌改为 `crypto.randomUUID()`
+  生成，不再使用 32 位随机字符串。自定义 `tokenGenerator` 不受影响。
 
 ## [1.1.2] - 2026-12-14
 

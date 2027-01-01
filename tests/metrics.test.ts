@@ -266,6 +266,27 @@ describe("Metrics 中间件", () => {
       const stats = getMetricsStats();
       expect(stats.responseTime.times.length).toBeLessThanOrEqual(5);
     });
+
+    it("按路径统计超出上限后丢掉最早的路径", async () => {
+      const middleware = metrics({ maxPaths: 2 });
+      const hit = async (path: string) => {
+        await middleware(
+          createTestContext(
+            new Request(`http://localhost:8000${path}`),
+            new Response("OK", { status: 200 }),
+          ),
+          async () => {},
+        );
+      };
+      await hit("/a");
+      await hit("/b");
+      await hit("/c");
+
+      const stats = getMetricsStats();
+      expect(stats.byPath.size).toBe(2);
+      expect(stats.byPath.has("/a")).toBe(false);
+      expect(stats.byPath.has("/c")).toBe(true);
+    });
   });
 
   describe("统计信息重置", () => {

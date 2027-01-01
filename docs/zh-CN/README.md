@@ -7,7 +7,7 @@
 
 [![JSR](https://jsr.io/badges/@dreamer/middlewares)](https://jsr.io/@dreamer/middlewares)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](../../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-209%20passed%20(Deno%2FBun%2FNode)-brightgreen)](./TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/Deno-218%20passed-brightgreen)](./TEST_REPORT.md)
 
 ---
 
@@ -43,14 +43,14 @@ npx jsr add @dreamer/middlewares
 
 ## 🌍 环境兼容性
 
-| 环境       | 版本要求 | 状态                                                                        |
-| ---------- | -------- | --------------------------------------------------------------------------- |
-| **Deno**   | 2.9+     | ✅ 完全支持                                                                 |
-| **Bun**    | 1.3+     | ✅ 完全支持                                                                 |
-| **Node.js**| 22+      | ✅ 完全支持                                                                 |
-| **服务端** | -        | ✅ 支持（兼容 Deno、Bun 和 Node.js，需配合 @dreamer/server 或兼容框架使用） |
-| **客户端** | -        | ❌ 不适用（仅服务端 HTTP 中间件）                                           |
-| **依赖**   | -        | 📦 @dreamer/server（类型）、@dreamer/middleware、@dreamer/logger 等         |
+| 环境        | 版本要求 | 状态                                                                        |
+| ----------- | -------- | --------------------------------------------------------------------------- |
+| **Deno**    | 2.9+     | ✅ 完全支持                                                                 |
+| **Bun**     | 1.3+     | ✅ 完全支持                                                                 |
+| **Node.js** | 22+      | ✅ 完全支持                                                                 |
+| **服务端**  | -        | ✅ 支持（兼容 Deno、Bun 和 Node.js，需配合 @dreamer/server 或兼容框架使用） |
+| **客户端**  | -        | ❌ 不适用（仅服务端 HTTP 中间件）                                           |
+| **依赖**    | -        | 📦 @dreamer/server（类型）、@dreamer/middleware、@dreamer/logger 等         |
 
 ---
 
@@ -193,19 +193,20 @@ app.use(responseCache({ ttl: 60, shouldCache: (ctx) => ctx.method === "GET" }));
 
 ## 📝 变更日志
 
-- **v1.1.3**（2026-12-15）：默认 CSRF 令牌改为由 `crypto.randomUUID()`
-  生成的 UUID。[完整变更](./CHANGELOG.md)
+- **v1.1.4**（2027-01-01）：`bodyParser` 限制分块正文并忽略 `__proto__`； `csrf`
+  按常数时间比较令牌；`responseCache` 的统计和清空用同一把键； `metrics` 的
+  Prometheus HELP/TYPE 只写一次；`timeout` 不再留下未处理的拒绝。 `rateLimit`
+  内存表上限 `maxKeys` 10000，`metrics` 路径上限 `maxPaths` 1000。
+  `compression`、`securityHeaders`、`cors`、`requestId` 在头已经齐时不克隆响应。
+  `staticFiles` 创建时解析一次根路径；`requestSignature` 同一 HMAC 只导入一次。
+  [完整变更](./CHANGELOG.md)
 
 ---
 
 ## 📊 测试报告
 
-- **总测试数**：209
-- **Deno**：209 通过 ✅
-- **Bun**：191 通过 ✅
-- **Node.js**：17/17 文件通过 ✅
-- **失败**：0
-- **测试时间**：2026-07-23
+- **Deno**：218 通过，0 失败（19 个文件，本地，2027-01-01）
+- **Bun / Node.js**：本地未重跑，由 `dev` 上的 CI 覆盖
 - **详情**：[TEST_REPORT.md](./TEST_REPORT.md)
 
 ---

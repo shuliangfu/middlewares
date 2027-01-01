@@ -219,4 +219,38 @@ describe("Rate Limit 中间件", () => {
       expect(defaultRateLimitKey(ctx, true)).toBe("9.9.9.9");
     });
   });
+
+  describe("maxKeys", () => {
+    it("超出后丢掉最早的键，被丢掉的键重新计数", async () => {
+      const middleware = rateLimit({
+        windowMs: 60000,
+        max: 1,
+        maxKeys: 2,
+        keyGenerator: (ctx) => ctx.headers.get("x-client") ?? "unknown",
+      });
+      middlewareInstances.push(middleware);
+
+      const send = async (client: string) => {
+        const context = createTestContext(
+          new Request("http://localhost:8000/api", {
+            headers: { "x-client": client },
+          }),
+        );
+        let nextCalled = false;
+        await middleware(context, () => {
+          nextCalled = true;
+          return Promise.resolve();
+        });
+        return { nextCalled, status: context.response?.status };
+      };
+
+      expect((await send("a")).status).toBe(200);
+      expect((await send("a")).status).toBe(429);
+      expect((await send("b")).status).toBe(200);
+      // 第三个键挤掉 a。a 重新进入窗口，不再 429。
+      expect((await send("c")).nextCalled).toBe(true);
+      expect((await send("a")).status).toBe(200);
+      expect((await send("a")).status).toBe(429);
+    });
+  });
 });

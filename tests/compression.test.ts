@@ -132,5 +132,42 @@ describe("Compression 中间件", () => {
       // 小响应可能不会被压缩
       expect(context.response).toBeDefined();
     });
+
+    it("Content-Length 低于阈值时保留原响应", async () => {
+      const middleware = compression();
+      const original = new Response("hi", {
+        headers: {
+          "Content-Type": "text/plain",
+          "Content-Length": "2",
+        },
+      });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api", {
+          headers: { "Accept-Encoding": "gzip" },
+        }),
+        original,
+      );
+
+      await middleware(context, async () => {});
+
+      expect(context.response).toBe(original);
+      expect(context.response?.headers.get("Content-Encoding")).toBeNull();
+    });
+
+    it("Content-Type 大小写不同时仍然压缩", async () => {
+      const middleware = compression({ threshold: 8 });
+      const context = createTestContext(
+        new Request("http://localhost:8000/api", {
+          headers: { "Accept-Encoding": "gzip" },
+        }),
+        new Response("Hello, World! ".repeat(80), {
+          headers: { "Content-Type": "Text/Plain" },
+        }),
+      );
+
+      await middleware(context, async () => {});
+
+      expect(context.response?.headers.get("Content-Encoding")).toBe("gzip");
+    });
   });
 });
